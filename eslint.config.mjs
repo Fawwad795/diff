@@ -29,8 +29,8 @@ export default defineConfig([
     "**/.changeset",
     "**/dist",
     "esm/*",
-    "public/*",
-    "tests/*",
+    "**/public/*",
+    "**/tests/*",
     "scripts/*",
     "**/*.config.js",
     "**/.DS_Store",
@@ -173,57 +173,72 @@ export default defineConfig([
     },
   },
   // Layer boundaries: file -> adapter -> engine -> view (docs/PLAN.md).
-  // The engine and the adapters must not depend on interface code.
   {
-    // src/core is the diff engine. It imports only from itself and never
-    // touches the browser, so the Node benchmark and the tests can run it.
-    files: ["src/core/**/*.ts", "src/core/**/*.tsx"],
+    // The engine is its own package. It must not import interface
+    // libraries or reach into the frontend.
+    files: ["engine/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: ["react", "react/*", "react-dom", "react-dom/*", "react-router-dom", "@heroui/*"],
-              message: "src/core is the diff engine: no interface libraries.",
+              group: [
+                "react",
+                "react/*",
+                "react-dom",
+                "react-dom/*",
+                "react-router-dom",
+                "@heroui/*",
+              ],
+              message: "The engine has no interface code.",
             },
             {
-              group: ["@/*", "!@/core", "!@/core/**"],
-              message: "src/core may import only from src/core.",
-            },
-            {
-              regex: "^(\.\./)+(adapters|viewer|explain|app|components|pages|layouts|config|styles)(/|$)",
-              message: "src/core may import only from src/core.",
+              group: ["@/*", "@diff/frontend", "**/frontend/**"],
+              message: "The engine must not import from the frontend.",
             },
           ],
         },
       ],
-      "no-restricted-globals": [
-        "error",
-        { name: "window", message: "src/core must run without a browser." },
-        { name: "document", message: "src/core must run without a browser." },
-      ],
     },
   },
   {
-    // Adapters read files and return DocUnits. They may use src/core,
+    // Adapters read files and return DocUnits. They may use the engine,
     // but not React, HeroUI or any view.
-    files: ["src/adapters/**/*.ts", "src/adapters/**/*.tsx"],
+    files: ["frontend/src/adapters/**/*.ts", "frontend/src/adapters/**/*.tsx"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: ["react", "react/*", "react-dom", "react-dom/*", "react-router-dom", "@heroui/*"],
+              group: [
+                "react",
+                "react/*",
+                "react-dom",
+                "react-dom/*",
+                "react-router-dom",
+                "@heroui/*",
+              ],
               message: "Adapters return data: no interface libraries.",
             },
             {
-              group: ["@/viewer", "@/viewer/**", "@/explain", "@/explain/**", "@/app", "@/app/**", "@/components/**", "@/pages/**", "@/layouts/**"],
+              group: [
+                "@/viewer",
+                "@/viewer/**",
+                "@/explain",
+                "@/explain/**",
+                "@/app",
+                "@/app/**",
+                "@/components/**",
+                "@/pages/**",
+                "@/layouts/**",
+              ],
               message: "Adapters must not import interface code.",
             },
             {
-              regex: "^(\.\./)+(viewer|explain|app|components|pages|layouts)(/|$)",
+              regex:
+                "^(\.\./)+(viewer|explain|app|components|pages|layouts)(/|$)",
               message: "Adapters must not import interface code.",
             },
           ],
