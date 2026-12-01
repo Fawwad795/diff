@@ -1,0 +1,58 @@
+name: Linked issue
+
+# Every pull request to main must close an issue, so that merging it closes the issue and
+# the "Unblock tasks" workflow can move the tasks that were waiting on it.
+#
+# Passes when GitHub lists at least one issue the pull request will close. That happens when
+# the description says "Closes #12" (or Fixes, Resolves), or the issue is linked from the
+# pull request's Development box.
+# Also passes when the pull request carries the label "no-issue", for small fixes that have
+# no issue.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled, ready_for_review]
+
+permissions:
+  pull-requests: read
+  issues: read
+  contents: read
+
+concurrency:
+  group: linked-issue-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  linked-issue:
+    name: Linked issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the pull request closes an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          NO_ISSUE: ${{ contains(github.event.pull_request.labels.*.name, 'no-issue') }}
+        run: |
+          set -euo pipefail
+
+          if [ "$NO_ISSUE" = "true" ]; then
+            echo "This pull request has the label 'no-issue', so no linked issue is needed."
+            exit 0
+          fi
+
+          # GitHub can take a few seconds to record a link after the description changes.
+          for attempt in 1 2 3; do
+            linked=$(gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
+              --jq '[.closingIssuesReferences[].number] | map("#\(.)") | join(", ")')
+            if [ -n "$linked" ]; then
+              echo "This pull request closes: $linked"
+              exit 0
+            fi
+            sleep 5
+          done
+
+          echo "::error::This pull request does not close an issue. Add a line such as 'Closes #12' to the description, with the number of the issue this work belongs to. For a small fix with no issue, add the label 'no-issue'."
+          exit 1

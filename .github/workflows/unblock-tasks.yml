@@ -1,0 +1,71 @@
+name: Unblock tasks
+
+# When an issue is closed or reopened, look at the tasks it was blocking.
+#   - A task with no open blocker left moves from Backlog to Todo.
+#   - A task that still has an open blocker moves (back) to Backlog.
+#   - A task that someone has started (In progress, In review, Done) is never touched.
+# The project board follows by itself, because it syncs with issue statuses.
+#
+# To run it by hand: Actions tab, "Unblock tasks", "Run workflow", and give the number of
+# the issue whose blocked tasks should be checked.
+
+on:
+  issues:
+    types: [closed, reopened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Number of the issue whose blocked tasks should be checked
+        required: true
+
+permissions:
+  issues: write
+
+concurrency:
+  group: unblock-tasks
+  cancel-in-progress: false
+
+jobs:
+  unblock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Move the tasks this issue was blocking
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
+        run: |
+          set -euo pipefail
+
+          case "${ISSUE:-}" in
+            ''|*[!0-9]*) echo "Not an issue number: '${ISSUE:-}'"; exit 1 ;;
+          esac
+
+          dependents=$(gh api "repos/$REPO/issues/$ISSUE/dependencies/blocking" --paginate \
+            --jq '.[] | select(.state == "open") | .number')
+
+          if [ -z "$dependents" ]; then
+            echo "#$ISSUE blocks no open issue. Nothing to do."
+            exit 0
+          fi
+
+          for n in $dependents; do
+            status=$(gh api "repos/$REPO/issues/$n" --jq '.status.name // "none"')
+            case "$status" in
+              Backlog|Todo|none) ;;
+              *) echo "#$n is '$status': someone has started it, left alone"; continue ;;
+            esac
+
+            open_blockers=$(gh api "repos/$REPO/issues/$n/dependencies/blocked_by" \
+              --jq '[.[] | select(.state == "open") | .number] | join(" ")')
+
+            if [ -z "$open_blockers" ]; then want=Todo; else want=Backlog; fi
+
+            if [ "$status" = "$want" ]; then
+              echo "#$n stays in $want${open_blockers:+ (still waits on: $open_blockers)}"
+            else
+              gh api -X PATCH "repos/$REPO/issues/$n" -f status="$want" --silent
+              echo "#$n moved from $status to $want${open_blockers:+ (still waits on: $open_blockers)}"
+            fi
+          done
