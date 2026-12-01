@@ -1,0 +1,33 @@
+{
+  "name": "@diff/frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@diff/engine": "*",
+    "@heroui/react": "3.2.8",
+    "@heroui/styles": "3.2.8",
+    "clsx": "2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "6.30.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.20.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "postcss": "8.5.33",
+    "tailwind-variants": "3.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.3.8"
+  }
+}

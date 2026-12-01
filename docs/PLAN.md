@@ -41,31 +41,46 @@ These are decided. Raise a change in an issue comment before acting on it.
 file -> adapter -> units (key, text, anchor) -> diff engine -> ops -> view
 ```
 
-- An **adapter** (`src/adapters/`) reads one file and returns a list of `DocUnit`. The `key` is the cleaned-up text used for comparing. The `anchor` says where the unit sits (a line number, a drawn element, or a page and a box).
-- The **engine** (`src/core/`) only sees two arrays of keys. `myersDiff(a, b)` and `lcsDiff(a, b)` both return a list of `Op`: `equal`, `delete` or `insert`.
-- A **view** (`src/viewer/`) walks the ops and uses the anchors to shade the document.
+- An **adapter** (`frontend/src/adapters/`) reads one file and returns a list of `DocUnit`. The `key` is the cleaned-up text used for comparing. The `anchor` says where the unit sits (a line number, a drawn element, or a page and a box).
+- The **engine** (`engine/src/`) only sees two arrays of keys. `myersDiff(a, b)` and `lcsDiff(a, b)` both return a list of `Op`: `equal`, `delete` or `insert`.
+- A **view** (`frontend/src/viewer/`) walks the ops and uses the anchors to shade the document.
 
 Limits: `myersDiff` stops when the edit count passes 5,000. `lcsDiff` refuses tables above 25 million cells. Both throw `DiffTooLargeError`.
 
 ## Rules every view follows
 
-- Use the colour tokens from the main CSS file: `--diff-added`, `--diff-removed`, `--diff-added-mark`, `--diff-removed-mark`. No colours written directly in components.
+- Use the colour tokens from the main CSS file (`frontend/src/styles/globals.css`): `--diff-added`, `--diff-removed`, `--diff-added-mark`, `--diff-removed-mark`. No colours written directly in components.
 - Put `data-change="added"` or `data-change="removed"` on the first element of each run of changed lines. Navigation finds changes through this attribute.
 - Show "No changes" when the files match, and a clear message for `DiffTooLargeError`.
 
 ## Folder layout
 
+The repo is two npm workspaces. The engine is its own package with no interface or browser code, and the frontend imports it as `@diff/engine`.
+
 ```
-src/core/       types, myers, lcs, steps, ops - no interface code
-src/adapters/   text, pdf, docx
-src/viewer/     the three views, gutter, navigation, PDF stitching
-src/explain/    the Explain tab
-src/app/        shell, upload panel, sample list
-bench/          benchmark and plot scripts
-tests/          mirrors src/
-public/samples/ sample file pairs
-docs/           this plan, report, slides, figures, screenshots
+engine/                   the diff engine, package @diff/engine
+  src/                    types, myers, lcs, steps, ops
+  tests/                  engine tests
+  bench/                  benchmark and plot scripts
+frontend/                 the Vite + React + HeroUI app, package @diff/frontend
+  src/adapters/           text, pdf, docx
+  src/viewer/             the three views, gutter, navigation, PDF stitching
+  src/explain/            the Explain tab
+  src/app/                shell, upload panel, sample list
+  tests/                  mirrors frontend/src/
+  public/samples/         sample file pairs
+docs/                     this plan, report, slides, figures, screenshots
 ```
+
+Run `npm ci`, `npm run dev`, `npm run lint`, `npm test` and `npm run build` from the repo root. They cover both packages.
+
+The boundary is checked, not just agreed:
+
+- The engine is compiled without the DOM types, so `window` or `document` in `engine/src/` fails the build.
+- ESLint fails if the engine imports React, HeroUI or anything from the frontend.
+- ESLint fails if an adapter imports React, HeroUI or view code. Adapters may import `@diff/engine`.
+
+Issues written before 2 Dec name the old paths: `src/core` is now `engine/src`, `bench` is `engine/bench`, engine tests go in `engine/tests`, and every other `src/...`, `tests` or `public/...` path is under `frontend/`.
 
 Sample files: `datesheet-old` and `datesheet-new` (`.txt`, `.docx`, `.pdf`), `outline-old` and `outline-new` (`.docx`, `.pdf`), `twocol-old.pdf` and `twocol-new.pdf`.
 
