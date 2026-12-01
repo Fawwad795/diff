@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "lint": "eslint .",
+    "test": "vitest run",
     "build": "tsc && vite build",
-    "lint": "eslint --fix",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "tailwind-variants": "3.3.1",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
   }
 }
