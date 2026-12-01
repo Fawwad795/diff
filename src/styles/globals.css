@@ -2,3 +2,18 @@
 @import "@heroui/styles";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Diff colour tokens. Views use these; no colours written in components. */
+:root {
+  --diff-added: #e6f4ea; /* added line background */
+  --diff-removed: #fce8e8; /* removed line background */
+  --diff-added-mark: #1a7f37; /* "+" in the gutter */
+  --diff-removed-mark: #cf222e; /* "-" in the gutter */
+}
+
+.dark {
+  --diff-added: #12261a;
+  --diff-removed: #2d1517;
+  --diff-added-mark: #3fb950;
+  --diff-removed-mark: #f85149;
+}

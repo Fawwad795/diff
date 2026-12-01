@@ -1,3 +1,5 @@
+import { Button } from "@heroui/react";
+
 import { siteConfig } from "@/config/site";
 import { title, subtitle } from "@/components/primitives";
 import { GithubIcon } from "@/components/icons";
@@ -38,6 +40,8 @@ export default function IndexPage() {
             GitHub
           </a>
         </div>
+
+        <Button variant="primary">HeroUI button</Button>
 
         <div className="mt-8">
           <div className="flex items-center gap-2 rounded-xl bg-surface shadow-surface px-4 py-2">
