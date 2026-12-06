@@ -1,0 +1,45 @@
+\section{System design}
+\label{sec:design}
+
+The app is a static React page; all work happens in the browser. It has three
+stages, shown in Figure~\ref{fig:pipeline}.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline.pdf}
+  \caption{The three stages: adapters, the engine and a view.}
+  \label{fig:pipeline}
+\end{figure}
+
+\textbf{Adapters.} An adapter reads one file and returns an ordered list of
+\emph{units}. Each unit has a \emph{key}, its text with runs of spaces
+collapsed, used for comparing, and an \emph{anchor} that tells the view where
+the unit is drawn. A text unit is a line. A Word file is drawn as HTML with
+\texttt{docx-preview}, and a unit is a paragraph or a whole table row, since a
+changed exam is a changed row; image sources join the key. A PDF unit is a line
+found with \texttt{pdf.js}, anchored by its page and box.
+
+\textbf{Engine.} The engine sees only two arrays of keys, runs Myers'
+algorithm (Section~3) and returns \emph{equal}, \emph{delete} and
+\emph{insert} operations. One engine serves every format.
+
+\textbf{Views.} A view walks the operations and uses the anchors to shade the
+new document. The Word view draws the new file on screen and the old file in a
+hidden container. Inserted elements get a green background. For each deleted
+unit, the view copies the old element, shades it red and inserts the copy just
+before the new element that follows it, so a removed table row returns to the
+same table directly above its replacement. A \texttt{+} or \texttt{-} sign is
+placed in a left gutter by measuring each element's position on screen.
+
+A PDF cannot reflow, so the PDF view works with page images. Each page of the
+new file is drawn with \texttt{pdf.js}, and added lines are shaded with boxes
+laid over the image. For a run of removed lines, the view draws the old page at
+the same scale and cuts out the horizontal band that held those lines. The new
+page is split just below the line that preceded the run, and the red band is
+stitched into the gap. The page grows taller, but nothing on it moves sideways
+or changes font. For two-column pages, where a band would cut across both
+columns, the view falls back to showing old and new pages side by side.
+
+Every view marks the first element of each changed run with a
+\texttt{data-change} attribute, which the next and previous buttons use in
+all three formats.

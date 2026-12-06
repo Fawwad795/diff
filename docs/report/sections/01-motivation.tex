@@ -1,0 +1,29 @@
+\section{Motivation}
+\label{sec:motivation}
+
+Midway through a semester, the examinations office sends out a revised date
+sheet: a forty-row table of courses, dates, times and rooms. Two exams have
+moved and one room has changed, but nothing in the file says which. A student
+taking five courses has to reread the whole table, line by line, against the
+old copy, and a missed change means walking into the wrong room on the wrong
+day. The same happens when an instructor reissues a course outline with a new
+grading split, or a department updates a timetable.
+
+Existing tools do not fit this situation. Word's \emph{Compare Documents} only
+works on \texttt{.docx}, needs a desktop licence and produces a cluttered
+tracked-changes view. Text diff tools such as \texttt{git diff} show a list of
+lines prefixed with \texttt{+} and \texttt{-}, which loses the layout that
+makes a date sheet readable. Most of these files arrive as PDF, which neither
+tool handles.
+
+\textbf{Users.} Our primary users are students who receive revised notices and
+want to see in seconds what changed. Secondary users are the staff who issue
+those notices and want to check a revision before sending it, and teaching
+assistants who track changes between versions of an assignment brief.
+
+\textbf{Impact.} \emph{Diff} takes the old and the new version of a text, Word
+or PDF file and shows the new document in its own layout, with added parts
+shaded green and removed parts put back in red at their old position. Because
+it runs entirely in the browser, no file is uploaded anywhere, and the only
+step is to drop two files on a web page. A five-minute, error-prone rereading
+becomes a glance at the coloured rows.
