@@ -24,6 +24,13 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
   const check = checkPair(oldFile?.name ?? null, newFile?.name ?? null);
   const error = check.ok ? null : check.error;
 
+  // A sample that failed to load says nothing about the files chosen by hand,
+  // so its message goes away as soon as one is chosen.
+  const chooseFile = (set: (file: File) => void, file: File) => {
+    setSampleError(null);
+    set(file);
+  };
+
   const swap = () => {
     setOldFile(newFile);
     setNewFile(oldFile);
@@ -58,7 +65,7 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
         <DropZone
           file={oldFile}
           label="Old version"
-          onFile={(file) => setOldFile(file)}
+          onFile={(file) => chooseFile(setOldFile, file)}
         />
         <Button
           aria-label="Swap the two files"
@@ -72,7 +79,7 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
         <DropZone
           file={newFile}
           label="New version"
-          onFile={(file) => setNewFile(file)}
+          onFile={(file) => chooseFile(setNewFile, file)}
         />
       </div>
 
