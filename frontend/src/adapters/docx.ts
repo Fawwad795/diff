@@ -2,6 +2,8 @@
 // units in document order. A unit is a paragraph outside a table, or a whole
 // table row, because a changed exam on a date sheet is a changed row.
 
+import type { DocUnit } from "@diff/engine";
+
 import { renderAsync } from "docx-preview";
 
 /** Where a Word unit sits: the element docx-preview drew for it. */
@@ -9,13 +11,8 @@ export interface DocxAnchor {
   el: HTMLElement;
 }
 
-// Same shape as DocUnit<DocxAnchor> from @diff/engine (#10). Switch to
-// `import type { DocUnit } from "@diff/engine"` once that lands.
-export interface DocxUnit {
-  key: string;
-  text: string;
-  anchor: DocxAnchor;
-}
+/** A paragraph or table row of a drawn Word document. */
+export type DocxUnit = DocUnit<DocxAnchor>;
 
 /** Draws `file` into `container`. Resolves once the document is on screen. */
 export async function loadDocx(
