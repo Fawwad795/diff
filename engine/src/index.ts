@@ -1,3 +1,6 @@
 // Public API of the diff engine. The frontend imports it as "@diff/engine".
 // No browser or interface code here: this package is built without the DOM types.
-export {};
+export type { DiffFn, DocUnit, Op } from "./types.ts";
+export { DiffTooLargeError } from "./errors.ts";
+export { applyOps, editCount } from "./ops.ts";
+export { MAX_EDITS, myersDiff } from "./myers.ts";

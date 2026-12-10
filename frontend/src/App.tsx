@@ -1,20 +1,40 @@
-import { Route, Routes } from "react-router-dom";
+import { useState } from "react";
+import { Button } from "@heroui/react";
 
-import IndexPage from "@/pages/index";
-import DocsPage from "@/pages/docs";
-import PricingPage from "@/pages/pricing";
-import BlogPage from "@/pages/blog";
-import AboutPage from "@/pages/about";
+import { ChosenFiles, UploadPanel } from "@/app/UploadPanel";
+import { DocxDiffView } from "@/viewer/DocxDiffView";
+import { PdfDiffView } from "@/viewer/PdfDiffView";
+import { TextDiffView } from "@/viewer/TextDiffView";
 
+const VIEWS = {
+  text: TextDiffView,
+  docx: DocxDiffView,
+  pdf: PdfDiffView,
+};
+
+/** Shows the upload panel until two files are chosen, then the view for their kind. */
 function App() {
+  const [chosen, setChosen] = useState<ChosenFiles | null>(null);
+
+  if (!chosen) {
+    return (
+      <main className="px-6">
+        <UploadPanel onCompare={setChosen} />
+      </main>
+    );
+  }
+
+  const View = VIEWS[chosen.kind];
+
   return (
-    <Routes>
-      <Route element={<IndexPage />} path="/" />
-      <Route element={<DocsPage />} path="/docs" />
-      <Route element={<PricingPage />} path="/pricing" />
-      <Route element={<BlogPage />} path="/blog" />
-      <Route element={<AboutPage />} path="/about" />
-    </Routes>
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-6">
+      <div>
+        <Button variant="tertiary" onPress={() => setChosen(null)}>
+          ← Compare other files
+        </Button>
+      </div>
+      <View newFile={chosen.newFile} oldFile={chosen.oldFile} />
+    </main>
   );
 }
 
