@@ -35,6 +35,26 @@
   --diff-removed-mark: #b31d28;
 }
 
+/*
+ * Explain tab: the shading of a compared cell on the edit grid. Blue and
+ * amber, so "same" and "different" are not mistaken for added and removed.
+ * Each cell also carries an = or a not-equal sign, so colour is not the only
+ * cue. The signs are above 6:1 on their shading in both modes.
+ */
+:root {
+  --explain-same: #dbeafe;
+  --explain-differ: #fdecc8;
+  --explain-same-mark: #1e40af;
+  --explain-differ-mark: #7a4a00;
+}
+
+.dark {
+  --explain-same: #1e3a5f;
+  --explain-differ: #4a3511;
+  --explain-same-mark: #bfdbfe;
+  --explain-differ-mark: #fcd34d;
+}
+
 /* One type scale (sm, base, 2xl) and one spacing scale (2, 4, 6, 10) are used
    across app/, viewer/ and explain/. */
 body {

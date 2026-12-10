@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 
 import { AppTab, Header } from "@/app/Header";
 import { ChosenFiles, UploadPanel } from "@/app/UploadPanel";
-import { ExplainPlaceholder } from "@/explain/ExplainPlaceholder";
+import { ExplainTab } from "@/explain/ExplainTab";
 import { ChangeNav } from "@/viewer/ChangeNav";
 import { DiffResult } from "@/viewer/navigation";
 import { DocxDiffView } from "@/viewer/DocxDiffView";
@@ -31,7 +31,7 @@ function App() {
   let body: React.ReactNode;
 
   if (tab === "explain") {
-    body = <ExplainPlaceholder />;
+    body = <ExplainTab chosen={chosen} />;
   } else if (!chosen) {
     body = <UploadPanel onCompare={choose} />;
   } else {
