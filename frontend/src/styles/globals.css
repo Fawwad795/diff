@@ -22,6 +22,19 @@
   --diff-removed-mark: #f85149;
 }
 
+/*
+ * A view that draws a document's own page (Word, PDF) keeps that page white
+ * with dark text in both modes, so its shading must stay light too: black
+ * text on the dark-mode shading is only 1.3:1. Put this class on the page's
+ * container. Black text is 18.5:1 on --diff-added and 17.9:1 on --diff-removed.
+ */
+.dark .diff-paper {
+  --diff-added: #e6f4ea;
+  --diff-removed: #fce8e8;
+  --diff-added-mark: #116329;
+  --diff-removed-mark: #b31d28;
+}
+
 /* One type scale (sm, base, 2xl) and one spacing scale (2, 4, 6, 10) are used
    across app/, viewer/ and explain/. */
 body {

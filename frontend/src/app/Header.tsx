@@ -25,7 +25,7 @@ export function Header({ tab, onTab }: HeaderProps) {
               key={id}
               aria-selected={tab === id}
               className={clsx(
-                "rounded-full px-4 py-1 text-sm font-medium transition-colors",
+                "rounded-full px-4 py-2 text-sm font-medium transition-colors",
                 tab === id
                   ? "bg-accent-soft text-accent-soft-foreground"
                   : "text-muted hover:text-foreground",

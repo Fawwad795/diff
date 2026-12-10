@@ -54,7 +54,7 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
 
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">Compare two versions</h1>
         <p className="text-base text-muted">
           Choose the old and the new version of a text, Word or PDF file. Files
@@ -88,7 +88,7 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
         <ErrorMessage>{error ?? sampleError}</ErrorMessage>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4">
         <Button
           isDisabled={!check.ok}
           variant="primary"
