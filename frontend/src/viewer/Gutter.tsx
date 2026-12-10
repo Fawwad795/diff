@@ -41,14 +41,14 @@ export function Gutter({
         <>
           <span
             aria-hidden
-            className="text-right text-muted"
+            className="text-right opacity-70"
             style={numberStyle}
           >
             {oldLine ?? ""}
           </span>
           <span
             aria-hidden
-            className="text-right text-muted"
+            className="text-right opacity-70"
             style={numberStyle}
           >
             {newLine ?? ""}
