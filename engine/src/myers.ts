@@ -38,8 +38,7 @@ export function myersDiff(a: string[], b: string[]): Op[] {
 
   for (let d = 0; d <= limit; d++) {
     for (let k = -d; k <= d; k += 2) {
-      const down =
-        k === -d || (k !== d && v[k - 1 + offset] < v[k + 1 + offset]);
+      const down = movesDown(d, k, v[k - 1 + offset], v[k + 1 + offset]);
       let x = down ? v[k + 1 + offset] : v[k - 1 + offset] + 1;
       let y = x - k;
 
@@ -64,10 +63,29 @@ export function myersDiff(a: string[], b: string[]): Op[] {
 }
 
 /**
- * Walks from the bottom-right corner back to the top-left, one round at a
- * time, and returns the ops in document order.
+ * The rule that picks the move onto diagonal k in round d. `below` is the
+ * furthest x on diagonal k - 1, which a step right would continue, and
+ * `above` is the furthest x on diagonal k + 1, which a step down would
+ * continue. The lowest diagonal can only be reached by a step down and the
+ * highest only by a step right, so on those the missing neighbour is not
+ * looked at. Otherwise the move starts from whichever neighbour is further
+ * along, and a tie goes right.
  */
-function traceBack(frontiers: Int32Array[], n: number, m: number): Op[] {
+export function movesDown(
+  d: number,
+  k: number,
+  below: number,
+  above: number,
+): boolean {
+  return k === -d || (k !== d && below < above);
+}
+
+/**
+ * Walks from the bottom-right corner back to the top-left, one round at a
+ * time, and returns the ops in document order. `frontiers[d][k + d]` is the
+ * furthest x on diagonal k after round d.
+ */
+export function traceBack(frontiers: Int32Array[], n: number, m: number): Op[] {
   const ops: Op[] = [];
   let x = n;
   let y = m;
@@ -79,7 +97,7 @@ function traceBack(frontiers: Int32Array[], n: number, m: number): Op[] {
     const at = (diagonal: number) => prev[diagonal + d - 1];
 
     // The same choice round d made on this diagonal.
-    const down = k === -d || (k !== d && at(k - 1) < at(k + 1));
+    const down = movesDown(d, k, at(k - 1), at(k + 1));
     const prevK = down ? k + 1 : k - 1;
     const prevX = at(prevK);
     const prevY = prevX - prevK;
