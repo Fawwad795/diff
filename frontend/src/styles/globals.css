@@ -42,6 +42,28 @@ body {
   color: var(--foreground);
 }
 
+/* Word view: shading set by viewer/docxInline.ts. Rows shade their cells, so
+   cell borders and widths from the document stay as they are. */
+.diff-added:not(tr),
+tr.diff-added > td {
+  background-color: var(--diff-added) !important;
+}
+.diff-removed:not(tr),
+tr.diff-removed > td {
+  background-color: var(--diff-removed) !important;
+}
+
+/* Word view gutter: one sign per shaded paragraph or row. */
+.docx-gutter-sign {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+}
+
 /* The change that next/previous just moved to. */
 .change-focus {
   outline: 2px solid var(--accent);
