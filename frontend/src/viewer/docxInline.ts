@@ -43,14 +43,19 @@ function shade(el: HTMLElement, kind: ChangeKind): HTMLElement {
   return el;
 }
 
-/** A copy of an old element, shaded red, with the ids docx-preview set removed. */
-function removedCopy(el: HTMLElement): HTMLElement {
-  const copy = el.cloneNode(true) as HTMLElement;
+/** A copy of an old element without the ids docx-preview set, so no id is on the page twice. */
+function copyWithoutIds<T extends HTMLElement>(el: T): T {
+  const copy = el.cloneNode(true) as T;
 
   copy.removeAttribute("id");
   copy.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
 
-  return shade(copy, "removed");
+  return copy;
+}
+
+/** A copy of an old element, shaded red. */
+function removedCopy(el: HTMLElement): HTMLElement {
+  return shade(copyWithoutIds(el), "removed");
 }
 
 /** A copy of `table` without its rows, for loose removed rows to go into. */
@@ -62,6 +67,35 @@ function emptyTableLike(table: HTMLTableElement): HTMLTableElement {
   shell.appendChild(document.createElement("tbody"));
 
   return shell;
+}
+
+/**
+ * Counts the merged cells of `table` again after rows were put into it.
+ * docx-preview draws a vertical merge as one cell with a `rowSpan` and a
+ * hidden cell in each row below it. A copied row changes how many rows the
+ * merge covers, so each span is rebuilt from the hidden cells under it.
+ */
+function respan(table: HTMLTableElement) {
+  const open = new Map<number, HTMLTableCellElement>();
+
+  for (const row of Array.from(table.rows)) {
+    if (row.closest("table") !== table) continue;
+    let col = 0;
+
+    for (const cell of Array.from(row.cells)) {
+      const above = open.get(col);
+
+      if (cell.style.display === "none" && above) {
+        above.rowSpan += 1;
+      } else {
+        // A hidden cell with nothing above it to join is shown again.
+        cell.style.display = "";
+        cell.rowSpan = 1;
+        open.set(col, cell);
+      }
+      col += cell.colSpan;
+    }
+  }
 }
 
 /** Puts `node` just before `next`, or after `prev`, or at the end of `root`. */
@@ -92,7 +126,9 @@ function place(
 /**
  * Applies `ops` to the drawn new document. `oldUnits` come from the hidden old
  * document, `newUnits` from the visible one. Returns the shaded elements in
- * document order and sets `data-change` on the first element of each run.
+ * document order and sets `data-change` on the first element of each run. A
+ * run is a block of changes with no unchanged unit inside it, so a red row
+ * and the green row below it are one stop for next/previous.
  */
 export function applyDocxOps(
   root: HTMLElement,
@@ -106,7 +142,9 @@ export function applyDocxOps(
 
   // Where each deletion goes: before an insertion of its block of changes
   // (so red sits above green whatever order the ops come in), or before the
-  // next unchanged unit.
+  // next unchanged unit. `blockOf` numbers the blocks.
+  const blockOf: number[] = new Array(ops.length).fill(-1);
+  let blocks = 0;
   const nextB: (number | null)[] = new Array(ops.length).fill(null);
   let upcoming: number | null = null;
 
@@ -124,23 +162,29 @@ export function applyDocxOps(
     let end = i;
 
     while (end < ops.length && ops[end].kind !== "equal") end++;
-    // Pair the k-th deletion with the k-th insertion, so each changed row
-    // shows as red directly above its green replacement. Extra deletions
-    // go after the last insertion.
+    // With as many deletions as insertions, pair the k-th deletion with the
+    // k-th insertion, so each changed row shows as red directly above its
+    // green replacement. With different counts nothing says which row
+    // replaced which, so every deletion goes above the first insertion.
     const inserts: number[] = [];
+    let deletes = 0;
 
     for (let k = i; k < end; k++) {
       const op = ops[k];
 
+      blockOf[k] = blocks;
       if (op.kind === "insert") inserts.push(op.b);
+      else deletes++;
     }
+    const paired = deletes === inserts.length;
     let nth = 0;
 
     for (let k = i; k < end; k++) {
       if (ops[k].kind !== "delete") continue;
-      if (nth < inserts.length) nextB[k] = inserts[nth];
+      if (inserts.length > 0) nextB[k] = inserts[paired ? nth : 0];
       nth++;
     }
+    blocks++;
     i = end;
   }
 
@@ -154,19 +198,28 @@ export function applyDocxOps(
   });
 
   const marks: Mark[] = [];
+  const blockOfMark = new Map<HTMLElement, number>();
+  const mark = (el: HTMLElement, kind: ChangeKind, i: number) => {
+    marks.push({ el, kind });
+    blockOfMark.set(el, blockOf[i]);
+  };
   const copiedTables = new Set<Element>();
+  // Whole tables copied back keep the merged cells they had.
+  const copiedWhole = new Set<HTMLTableElement>();
   let looseTable: { old: Element; copy: HTMLTableElement } | null = null;
+  // The last copy put back in the current block. With nothing after the
+  // block to go before, the next copy follows this one, to keep their order.
+  let lastPlaced: HTMLElement | null = null;
 
   ops.forEach((op, i) => {
     if (op.kind === "equal") {
       looseTable = null;
+      lastPlaced = null;
 
       return;
     }
     if (op.kind === "insert") {
-      const el = shade(newUnits[op.b].anchor.el, "added");
-
-      marks.push({ el, kind: "added" });
+      mark(shade(newUnits[op.b].anchor.el, "added"), "added", i);
       looseTable = null;
 
       return;
@@ -175,14 +228,20 @@ export function applyDocxOps(
     const oldEl = oldUnits[op.a].anchor.el;
     const next = nextB[i] === null ? null : newUnits[nextB[i]!].anchor.el;
     const prevB = prevBOf[i];
-    const prev = prevB === null ? null : newUnits[prevB].anchor.el;
+    const prev =
+      next === null && lastPlaced
+        ? lastPlaced
+        : prevB === null
+          ? null
+          : newUnits[prevB].anchor.el;
 
     if (!isRow(oldEl)) {
       const copy = removedCopy(oldEl);
 
       place(copy, next, prev, root);
-      marks.push({ el: copy, kind: "removed" });
+      mark(copy, "removed", i);
       looseTable = null;
+      lastPlaced = copy;
 
       return;
     }
@@ -193,14 +252,16 @@ export function applyDocxOps(
     if (rowsOf(oldUnits, oldTable).every((a) => deleted.has(a))) {
       if (copiedTables.has(oldTable)) return;
       copiedTables.add(oldTable);
-      const copy = oldTable.cloneNode(true) as HTMLTableElement;
+      const copy = copyWithoutIds(oldTable as HTMLTableElement);
 
-      copy.removeAttribute("id");
       place(copy, next, prev, root);
+      copiedWhole.add(copy);
       for (const row of Array.from(copy.rows)) {
         if (row.closest("table") !== copy) continue;
-        marks.push({ el: shade(row, "removed"), kind: "removed" });
+        mark(shade(row, "removed"), "removed", i);
       }
+      looseTable = null;
+      lastPlaced = copy;
 
       return;
     }
@@ -211,6 +272,7 @@ export function applyDocxOps(
 
     if (nextIsRow || prevIsRow) {
       place(copy, next, prev, root);
+      lastPlaced = copy;
     } else {
       // No new row next to it: keep loose rows of one old table together.
       if (!looseTable || looseTable.old !== oldTable) {
@@ -220,9 +282,20 @@ export function applyDocxOps(
         looseTable = { old: oldTable, copy: shell };
       }
       looseTable.copy.tBodies[0].appendChild(copy);
+      lastPlaced = looseTable.copy;
     }
-    marks.push({ el: copy, kind: "removed" });
+    mark(copy, "removed", i);
   });
+
+  // Rows went into these tables, so their merged cells cover more rows now.
+  const touched = new Set<HTMLTableElement>();
+
+  for (const { el, kind } of marks) {
+    const table = kind === "removed" && isRow(el) ? el.closest("table") : null;
+
+    if (table && !copiedWhole.has(table)) touched.add(table);
+  }
+  touched.forEach(respan);
 
   // Order the marks as they now sit on the page.
   marks.sort((x, y) =>
@@ -233,20 +306,14 @@ export function applyDocxOps(
         : 1,
   );
 
-  let last: Mark | null = null;
+  let lastBlock = -1;
 
-  for (const mark of marks) {
-    const continues =
-      last !== null && last.kind === mark.kind && adjacent(last.el, mark.el);
+  for (const { el, kind } of marks) {
+    const block = blockOfMark.get(el)!;
 
-    if (!continues) mark.el.dataset.change = mark.kind;
-    last = mark;
+    if (block !== lastBlock) el.dataset.change = kind;
+    lastBlock = block;
   }
 
   return marks;
-}
-
-/** True when `b` directly follows `a`, so both belong to one run. */
-function adjacent(a: HTMLElement, b: HTMLElement): boolean {
-  return a.nextElementSibling === b;
 }

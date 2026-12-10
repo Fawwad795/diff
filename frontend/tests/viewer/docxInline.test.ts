@@ -165,7 +165,82 @@ describe("applyDocxOps", () => {
       (el) => `${el.getAttribute("data-change")} ${el.textContent}`,
     );
 
-    expect(marked).toEqual(["removed b", "added B", "removed c", "added C"]);
+    expect(marked).toEqual(["removed b"]);
+  });
+
+  it("starts a new run after an unchanged unit", () => {
+    const { newRoot } = compare(
+      `<p>a</p><p>b</p><p>c</p><p>d</p><p>e</p>`,
+      `<p>a</p><p>B</p><p>c</p><p>e</p><p>f</p>`,
+    );
+    const marked = Array.from(newRoot.querySelectorAll("[data-change]")).map(
+      (el) => `${el.getAttribute("data-change")} ${el.textContent}`,
+    );
+
+    expect(marked).toEqual(["removed b", "removed d", "added f"]);
+  });
+
+  it("keeps removed paragraphs at the end of the document in their old order", () => {
+    const { layout } = compare(
+      `<p>One</p><p>Two</p><p>Three</p>`,
+      `<p>One</p>`,
+    );
+
+    expect(layout()).toEqual([" p One", "-p Two", "-p Three"]);
+  });
+
+  it("keeps removed rows at the end of a table in their old order", () => {
+    const { layout } = compare(
+      table([["a"], ["b"], ["c"]]),
+      table([["a"]]),
+    );
+
+    expect(layout()).toEqual([" row a", "-row b", "-row c"]);
+  });
+
+  it("puts every removed row above the added ones when their counts differ", () => {
+    const { layout } = compare(
+      table([["a"], ["x"], ["y"], ["d"]]),
+      table([["a"], ["Y"], ["d"]]),
+    );
+
+    expect(layout()).toEqual([" row a", "-row x", "-row y", "+row Y", " row d"]);
+  });
+
+  it("keeps a merged cell over the rows it covered when a row is put back under it", () => {
+    // docx-preview draws "Mon" merged over two rows as rowSpan 2 plus a hidden cell.
+    const merged = (second: string) =>
+      `<table><tbody>` +
+      `<tr><td rowspan="2">Mon</td><td>Math</td></tr>` +
+      `<tr><td style="display: none"></td><td>${second}</td></tr>` +
+      `<tr><td>Tue</td><td>Chem</td></tr>` +
+      `</tbody></table>`;
+    const { newRoot, layout } = compare(merged("Physics"), merged("Stats"));
+
+    expect(layout()).toEqual([
+      " row Mon Math",
+      "-row  Physics",
+      "+row  Stats",
+      " row Tue Chem",
+    ]);
+    const cells = Array.from(newRoot.querySelectorAll("tr"), (tr) =>
+      Array.from(
+        tr.cells,
+        (c) => `${c.style.display === "none" ? "hidden" : c.rowSpan}`,
+      ).join(","),
+    );
+
+    expect(cells).toEqual(["3,1", "hidden,1", "hidden,1", "1,1"]);
+  });
+
+  it("leaves no id from the old file on the page", () => {
+    const { newRoot } = compare(
+      `<p>Before</p><table id="t"><tbody><tr id="r"><td><p id="c">x</p></td></tr></tbody></table><p id="p">gone</p>`,
+      `<p>Before</p>`,
+    );
+
+    expect(newRoot.querySelectorAll(".diff-removed")).toHaveLength(2);
+    expect(newRoot.querySelector("[id]")).toBeNull();
   });
 
   it("changes nothing when both files match", () => {

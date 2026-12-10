@@ -7,6 +7,7 @@ import { applyDocxOps, type Mark } from "./docxInline";
 import { Gutter } from "./Gutter";
 
 import { extractUnits, loadDocx } from "@/adapters/docx";
+import { ErrorMessage } from "@/app/ErrorMessage";
 
 export interface DocxDiffViewProps {
   oldFile: File;
@@ -53,11 +54,14 @@ export function DocxDiffView({
     const oldRoot = hidden.current!;
 
     setStatus({ kind: "loading" });
+    setSigns([]);
     marks.current = [];
     (async () => {
       try {
+        // The old file gets its own class names, so its styles do not restyle
+        // the new file. Its copied parts keep them and still look as they did.
         await Promise.all([
-          loadDocx(oldFile, oldRoot),
+          loadDocx(oldFile, oldRoot, "docx-old"),
           loadDocx(newFile, newRoot),
         ]);
         if (cancelled) return;
@@ -75,6 +79,9 @@ export function DocxDiffView({
         report.current?.({ ops, elapsedMs });
       } catch (err) {
         if (cancelled) return;
+        // Leave no half-drawn document under the message.
+        newRoot.innerHTML = "";
+        oldRoot.innerHTML = "";
         setStatus({
           kind: "error",
           message:
@@ -125,11 +132,7 @@ export function DocxDiffView({
           Reading the Word files…
         </p>
       )}
-      {status.kind === "error" && (
-        <p className="text-danger" role="alert">
-          {status.message}
-        </p>
-      )}
+      {status.kind === "error" && <ErrorMessage>{status.message}</ErrorMessage>}
       {status.kind === "ready" && status.edits === 0 && (
         <p className="text-sm text-muted" role="status">
           No changes
