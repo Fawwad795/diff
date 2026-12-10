@@ -8,6 +8,7 @@ import { Gutter } from "./Gutter";
 import { buildRows, collapseRows, TextRow } from "./textRows";
 
 import { loadText } from "@/adapters/text";
+import { ErrorMessage } from "@/app/ErrorMessage";
 
 export interface TextDiffViewProps {
   oldFile: File;
@@ -80,11 +81,7 @@ export function TextDiffView({
     return <p className="text-sm text-muted">Comparing…</p>;
   }
   if (state.status === "error") {
-    return (
-      <p className="text-sm text-danger" role="alert">
-        {state.message}
-      </p>
-    );
+    return <ErrorMessage>{state.message}</ErrorMessage>;
   }
 
   const { rows } = state;
