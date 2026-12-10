@@ -8,13 +8,13 @@ import {
   isTypingTarget,
   nextIndex,
   previousIndex,
-} from "./changeNav";
+} from "./navigation";
 
 const FOCUS_CLASS = "change-focus";
 const FOCUS_MS = 1000;
 
 interface ChangeNavProps {
-  /** The result the open view reported, or null while it is still working. */
+  /** The result the open view reported, or null while it has none to show. */
   result: DiffResult | null;
   /** The element the view draws into. Changes are found by `data-change` under it. */
   viewRoot: RefObject<HTMLElement | null>;
@@ -98,9 +98,9 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
 
   useEffect(() => () => window.clearTimeout(focusTimer.current), []);
 
-  if (!result) {
-    return <p className="text-sm text-muted">Comparing…</p>;
-  }
+  // Until a view reports a result there is nothing to summarise. The view
+  // shows its own progress and error messages.
+  if (!result) return null;
 
   const { added, removed } = countChanges(result.ops);
 
@@ -127,7 +127,7 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
       <div className="ml-auto flex items-center gap-2">
         <span aria-live="polite" className="text-sm text-muted">
           {total === 0
-            ? "No changes"
+            ? ""
             : current < 0
               ? `${total} ${total === 1 ? "change" : "changes"}`
               : `Change ${current + 1} of ${total}`}

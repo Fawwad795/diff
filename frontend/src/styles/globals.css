@@ -21,7 +21,7 @@
 /* The change that next/previous just moved to. */
 .change-focus {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px; /* inside the row, so a clipped container cannot cut it off */
   border-radius: 2px;
   transition: outline-color 0.2s;
 }

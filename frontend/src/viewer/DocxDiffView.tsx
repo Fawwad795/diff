@@ -1,4 +1,4 @@
-import type { DiffResult } from "./changeNav";
+import type { DiffResult } from "./navigation";
 
 // Placeholder: shows the two file names until the Docx view is built.
 

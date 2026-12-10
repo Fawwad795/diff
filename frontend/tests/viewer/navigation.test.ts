@@ -7,7 +7,7 @@ import {
   isTypingTarget,
   nextIndex,
   previousIndex,
-} from "../../src/viewer/changeNav";
+} from "../../src/viewer/navigation";
 
 describe("countChanges", () => {
   it("counts inserts as added and deletes as removed", () => {

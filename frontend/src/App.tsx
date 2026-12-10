@@ -3,7 +3,7 @@ import { Button } from "@heroui/react";
 
 import { ChosenFiles, UploadPanel } from "@/app/UploadPanel";
 import { ChangeNav } from "@/viewer/ChangeNav";
-import { DiffResult } from "@/viewer/changeNav";
+import { DiffResult } from "@/viewer/navigation";
 import { DocxDiffView } from "@/viewer/DocxDiffView";
 import { PdfDiffView } from "@/viewer/PdfDiffView";
 import { TextDiffView } from "@/viewer/TextDiffView";
@@ -42,9 +42,11 @@ function App() {
           ← Compare other files
         </Button>
       </div>
-      <div className="sticky top-0 z-10 bg-background py-2">
-        <ChangeNav result={result} viewRoot={viewRoot} />
-      </div>
+      {result && (
+        <div className="sticky top-0 z-10 bg-background py-2">
+          <ChangeNav result={result} viewRoot={viewRoot} />
+        </div>
+      )}
       <div ref={viewRoot}>
         <View
           newFile={chosen.newFile}
