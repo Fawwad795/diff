@@ -6,7 +6,11 @@ import type { Op } from "./types.ts";
 
 import { DiffTooLargeError } from "./errors.ts";
 
-/** The largest table lcsDiff builds: 25 million 4-byte cells, about 100 MB. */
+/**
+ * The most line pairs lcsDiff compares, N * M: 25 million, so two files of
+ * 5,000 lines each are the largest it accepts. The table it builds has one
+ * extra row and column of zeros, about 100 MB of 4-byte cells.
+ */
 export const MAX_LCS_CELLS = 25_000_000;
 
 /**
@@ -23,7 +27,7 @@ export const MAX_LCS_CELLS = 25_000_000;
  * N + M - 2 * L[N][M].
  *
  * Time and space: O(NM), where N and M are the lengths of `a` and `b`.
- * Throws DiffTooLargeError when the table would pass MAX_LCS_CELLS.
+ * Throws DiffTooLargeError when N * M passes MAX_LCS_CELLS.
  */
 export function lcsDiff(a: string[], b: string[]): Op[] {
   const n = a.length;
@@ -31,9 +35,9 @@ export function lcsDiff(a: string[], b: string[]): Op[] {
   const width = m + 1;
   const cells = (n + 1) * width;
 
-  if (cells > MAX_LCS_CELLS) {
+  if (n * m > MAX_LCS_CELLS) {
     throw new DiffTooLargeError(
-      `The two files need a table of ${cells} cells, above the limit of ${MAX_LCS_CELLS}`,
+      `The two files need ${n * m} line comparisons, above the limit of ${MAX_LCS_CELLS}`,
     );
   }
 
