@@ -2,7 +2,12 @@ import { myersDiff } from "@diff/engine";
 import { describe, expect, it } from "vitest";
 
 import { splitLines } from "../../src/adapters/text";
-import { buildRows, collapseRows, Segment } from "../../src/viewer/textRows";
+import {
+  buildRows,
+  collapseRows,
+  Segment,
+  splitByMarks,
+} from "../../src/viewer/textRows";
 
 function rowsFor(oldText: string, newText: string) {
   const oldUnits = splitLines(oldText);
@@ -110,5 +115,104 @@ describe("collapseRows", () => {
 
   it("returns nothing for two empty files", () => {
     expect(collapseRows(rowsFor("", ""))).toEqual([]);
+  });
+});
+
+describe("buildRows word marks", () => {
+  /** The marked pieces of each changed row, as "kind: piece, piece". */
+  const marks = (oldText: string, newText: string) =>
+    rowsFor(oldText, newText)
+      .filter((r) => r.kind !== "equal")
+      .map(
+        (r) =>
+          `${r.kind}: ${(r.marks ?? []).map((m) => r.text.slice(m.start, m.end)).join(", ")}`,
+      );
+
+  it("marks the changed words of a changed line, old and new", () => {
+    expect(
+      marks(
+        "CS301 Mon 9 Dec\nExam on Monday 9am\nend\n",
+        "CS301 Mon 9 Dec\nExam on Tuesday 9am\nend\n",
+      ),
+    ).toEqual(["removed: Monday", "added: Tuesday"]);
+  });
+
+  it("gives a removed line with no added partner no marks", () => {
+    const rows = rowsFor("a b\nc d\ne f\n", "a b\ne f\n");
+
+    expect(rows.find((r) => r.kind === "removed")?.marks).toBeUndefined();
+  });
+
+  it("gives an added line with no removed partner no marks", () => {
+    const rows = rowsFor("a b\ne f\n", "a b\nc d\ne f\n");
+
+    expect(rows.find((r) => r.kind === "added")?.marks).toBeUndefined();
+  });
+
+  it("pairs the lines of a changed block by position", () => {
+    expect(
+      marks(
+        "top\nRoom 12 Mon\nRoom 14 Tue\nRoom 16 Wed\nend\n",
+        "top\nRoom 12 Fri\nRoom 15 Tue\nend\n",
+      ),
+    ).toEqual(["removed: Mon", "removed: 14", "removed: ", "added: Fri", "added: 15"]);
+  });
+
+  it("gives unchanged rows no marks", () => {
+    const rows = rowsFor("a b\nc d\n", "a b\nc x\n");
+
+    expect(rows[0].marks).toBeUndefined();
+  });
+
+  it("leaves a pair with no word in common unmarked", () => {
+    expect(marks("top\nMonday\n", "top\nHoliday\n")).toEqual([
+      "removed: ",
+      "added: ",
+    ]);
+  });
+});
+
+describe("splitByMarks", () => {
+  it("returns the whole text as one plain piece when nothing is marked", () => {
+    expect(splitByMarks("Exam on Monday")).toEqual([
+      { text: "Exam on Monday", marked: false },
+    ]);
+    expect(splitByMarks("")).toEqual([{ text: "", marked: false }]);
+  });
+
+  it("cuts the text at the edges of each mark", () => {
+    expect(
+      splitByMarks("Exam on Monday 9am", [{ start: 8, end: 14 }]),
+    ).toEqual([
+      { text: "Exam on ", marked: false },
+      { text: "Monday", marked: true },
+      { text: " 9am", marked: false },
+    ]);
+  });
+
+  it("handles marks at the start and the end, and two in a row", () => {
+    expect(
+      splitByMarks("Mon 9 Dec", [
+        { start: 0, end: 3 },
+        { start: 4, end: 5 },
+        { start: 6, end: 9 },
+      ]),
+    ).toEqual([
+      { text: "Mon", marked: true },
+      { text: " ", marked: false },
+      { text: "9", marked: true },
+      { text: " ", marked: false },
+      { text: "Dec", marked: true },
+    ]);
+  });
+
+  it("keeps every character of the text", () => {
+    const text = "CS301  Mon 9 Dec   Room 12";
+    const pieces = splitByMarks(text, [
+      { start: 7, end: 12 },
+      { start: 24, end: 26 },
+    ]);
+
+    expect(pieces.map((p) => p.text).join("")).toBe(text);
   });
 });

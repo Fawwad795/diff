@@ -13,6 +13,8 @@
   --diff-removed: #fce8e8; /* removed line background */
   --diff-added-mark: #116329; /* "+" in the gutter: 6.5:1 on --diff-added */
   --diff-removed-mark: #b31d28; /* "-" in the gutter: 5.7:1 on --diff-removed */
+  --diff-added-strong: #abf2bc; /* changed words inside an added line */
+  --diff-removed-strong: #ffc1c0; /* changed words inside a removed line */
 }
 
 .dark {
@@ -20,6 +22,8 @@
   --diff-removed: #2d1517;
   --diff-added-mark: #3fb950;
   --diff-removed-mark: #f85149;
+  --diff-added-strong: #1d572a;
+  --diff-removed-strong: #7e2d2b;
 }
 
 /*
@@ -33,6 +37,8 @@
   --diff-removed: #fce8e8;
   --diff-added-mark: #116329;
   --diff-removed-mark: #b31d28;
+  --diff-added-strong: #abf2bc;
+  --diff-removed-strong: #ffc1c0;
 }
 
 /*

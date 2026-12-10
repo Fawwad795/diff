@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { DiffTooLargeError, MAX_EDITS, myersDiff } from "@diff/engine";
 
 import { Gutter } from "./Gutter";
-import { buildRows, collapseRows, TextRow } from "./textRows";
+import { buildRows, collapseRows, splitByMarks, TextRow } from "./textRows";
 
 import { loadText } from "@/adapters/text";
 import { ErrorMessage } from "@/app/ErrorMessage";
@@ -139,7 +139,26 @@ function Line({ row, digits }: { row: TextRow; digits: number }) {
         oldLine={row.oldLine}
       />
       <span className="min-h-6 min-w-0 flex-1 whitespace-pre-wrap break-words">
-        {row.text}
+        {row.marks
+          ? splitByMarks(row.text, row.marks).map((piece, index) =>
+              piece.marked ? (
+                // The words that changed, shaded darker than the line.
+                <mark
+                  key={index}
+                  className={clsx(
+                    "rounded-sm text-inherit",
+                    row.kind === "added"
+                      ? "bg-[var(--diff-added-strong)]"
+                      : "bg-[var(--diff-removed-strong)]",
+                  )}
+                >
+                  {piece.text}
+                </mark>
+              ) : (
+                piece.text
+              ),
+            )
+          : row.text}
       </span>
     </div>
   );
