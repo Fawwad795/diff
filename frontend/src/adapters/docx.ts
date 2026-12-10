@@ -14,13 +14,20 @@ export interface DocxAnchor {
 /** A paragraph or table row of a drawn Word document. */
 export type DocxUnit = DocUnit<DocxAnchor>;
 
-/** Draws `file` into `container`. Resolves once the document is on screen. */
+/**
+ * Draws `file` into `container`. Resolves once the document is on screen.
+ * docx-preview writes the document's styles as page-wide rules named after
+ * `className`, so two documents drawn on one page need different names or
+ * the styles of one restyle the other.
+ */
 export async function loadDocx(
   file: Blob,
   container: HTMLElement,
+  className = "docx",
 ): Promise<void> {
   container.innerHTML = "";
   await renderAsync(file, container, undefined, {
+    className,
     ignoreHeight: true,
     useBase64URL: true,
     renderHeaders: false,
