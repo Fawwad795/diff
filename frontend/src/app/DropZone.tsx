@@ -20,8 +20,12 @@ export function DropZone({ label, file, onFile }: DropZoneProps) {
     <div
       aria-label={file ? `${label}: ${file.name}` : `${label}: choose a file`}
       className={clsx(
-        "flex min-h-40 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition-colors",
-        dragging ? "border-accent bg-accent/10" : "border-default",
+        "flex min-h-40 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed bg-surface p-6 text-center transition-colors focus-visible:outline-2 focus-visible:outline-focus",
+        dragging
+          ? "border-accent bg-accent-soft"
+          : file
+            ? "border-accent/40"
+            : "border-border hover:border-accent/60",
       )}
       data-testid={`drop-${label}`}
       role="button"
@@ -50,7 +54,7 @@ export function DropZone({ label, file, onFile }: DropZoneProps) {
       <span className="break-all text-base font-semibold">
         {file ? file.name : "Drop a file here or click to choose"}
       </span>
-      <span className="text-xs text-muted">.txt, .docx or .pdf</span>
+      <span className="text-sm text-muted">.txt, .docx or .pdf</span>
       <input
         ref={input}
         hidden
