@@ -4,3 +4,6 @@ export type { DiffFn, DocUnit, Op } from "./types.ts";
 export { DiffTooLargeError } from "./errors.ts";
 export { applyOps, editCount } from "./ops.ts";
 export { MAX_EDITS, myersDiff } from "./myers.ts";
+export { lcsDiff, MAX_LCS_CELLS } from "./lcs.ts";
+export type { Point, Step } from "./steps.ts";
+export { MAX_STEP_UNITS, myersSteps } from "./steps.ts";
