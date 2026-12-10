@@ -28,9 +28,17 @@ export interface PageBand {
   first: boolean;
 }
 
+/** A stretch of the drawn page, in page units from its top. */
+export interface PageRange {
+  top: number;
+  height: number;
+}
+
 interface PdfPageProps {
   slices: PageSlice[];
   bands: PageBand[];
+  /** Bands cut from the old file, which get a red overlay across their full height. */
+  removed?: PageRange[];
   /** The drawn width in CSS pixels. */
   width: number;
   /** A label for screen readers, such as "New page 2". */
@@ -70,7 +78,13 @@ async function drawPage(
  * The page is only drawn while it is near the visible area; further away it
  * keeps its size but holds no canvas.
  */
-export function PdfPage({ slices, bands, width, label }: PdfPageProps) {
+export function PdfPage({
+  slices,
+  bands,
+  removed = [],
+  width,
+  label,
+}: PdfPageProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
   const [near, setNear] = useState(false);
@@ -173,10 +187,22 @@ export function PdfPage({ slices, bands, width, label }: PdfPageProps) {
               style={{ width, height: heights[i] }}
             />
           ))}
+        {removed.map((range, i) => (
+          <div
+            key={`old-${i}`}
+            className="pdf-band pdf-band-removed"
+            style={{ top: range.top * scale, height: range.height * scale }}
+          />
+        ))}
         {bands.map((band, i) => (
           <div
             key={i}
-            className={`pdf-band pdf-band-${band.kind}`}
+            className={
+              // Inside an old band the overlay already shades the line.
+              band.kind === "removed" && removed.length > 0
+                ? "pdf-band"
+                : `pdf-band pdf-band-${band.kind}`
+            }
             data-change={band.first ? band.kind : undefined}
             style={{ top: band.top * scale, height: band.height * scale }}
           />
