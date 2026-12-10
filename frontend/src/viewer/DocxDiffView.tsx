@@ -1,6 +1,13 @@
 import type { DiffResult } from "./navigation";
 
-// Placeholder: shows the two file names until the Docx view is built.
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { DiffTooLargeError, myersDiff } from "@diff/engine";
+
+import { applyDocxOps, type Mark } from "./docxInline";
+import { Gutter } from "./Gutter";
+
+import { extractUnits, loadDocx } from "@/adapters/docx";
+import { ErrorMessage } from "@/app/ErrorMessage";
 
 export interface DocxDiffViewProps {
   oldFile: File;
@@ -9,16 +16,147 @@ export interface DocxDiffViewProps {
   onResult?: (result: DiffResult) => void;
 }
 
-export function DocxDiffView({ oldFile, newFile }: DocxDiffViewProps) {
+type Status =
+  | { kind: "loading" }
+  | { kind: "ready"; edits: number }
+  | { kind: "error"; message: string };
+
+interface GutterSign {
+  top: number;
+  height: number;
+  kind: Mark["kind"];
+}
+
+/**
+ * Draws the new Word file with its changes shaded: added paragraphs and rows
+ * in green, removed ones put back in red where they were, and + / - signs in
+ * a gutter on the left.
+ */
+export function DocxDiffView({
+  oldFile,
+  newFile,
+  onResult,
+}: DocxDiffViewProps) {
+  const frame = useRef<HTMLDivElement>(null);
+  const shown = useRef<HTMLDivElement>(null);
+  const hidden = useRef<HTMLDivElement>(null);
+  const marks = useRef<Mark[]>([]);
+  const [status, setStatus] = useState<Status>({ kind: "loading" });
+  const [signs, setSigns] = useState<GutterSign[]>([]);
+  // Kept in a ref so a new callback from the parent does not redraw the files.
+  const report = useRef(onResult);
+
+  report.current = onResult;
+
+  useEffect(() => {
+    let cancelled = false;
+    const newRoot = shown.current!;
+    const oldRoot = hidden.current!;
+
+    setStatus({ kind: "loading" });
+    setSigns([]);
+    marks.current = [];
+    (async () => {
+      try {
+        // The old file gets its own class names, so its styles do not restyle
+        // the new file. Its copied parts keep them and still look as they did.
+        await Promise.all([
+          loadDocx(oldFile, oldRoot, "docx-old"),
+          loadDocx(newFile, newRoot),
+        ]);
+        if (cancelled) return;
+        const oldUnits = extractUnits(oldRoot);
+        const newUnits = extractUnits(newRoot);
+        const start = performance.now();
+        const ops = myersDiff(
+          oldUnits.map((u) => u.key),
+          newUnits.map((u) => u.key),
+        );
+        const elapsedMs = performance.now() - start;
+
+        marks.current = applyDocxOps(newRoot, oldUnits, newUnits, ops);
+        setStatus({ kind: "ready", edits: marks.current.length });
+        report.current?.({ ops, elapsedMs });
+      } catch (err) {
+        if (cancelled) return;
+        // Leave no half-drawn document under the message.
+        newRoot.innerHTML = "";
+        oldRoot.innerHTML = "";
+        setStatus({
+          kind: "error",
+          message:
+            err instanceof DiffTooLargeError
+              ? "These two files are too different to compare. Try two versions of the same document."
+              : `Could not read the Word files: ${err instanceof Error ? err.message : String(err)}`,
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [oldFile, newFile]);
+
+  // Place one sign beside each shaded element, measured on screen, and
+  // measure again whenever the window or the document changes size.
+  useLayoutEffect(() => {
+    if (status.kind !== "ready" || !frame.current) return;
+    const measure = () => {
+      const base = frame.current!.getBoundingClientRect().top;
+
+      setSigns(
+        marks.current.map(({ el, kind }) => {
+          const box = el.getBoundingClientRect();
+
+          return { top: box.top - base, height: box.height, kind };
+        }),
+      );
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+
+    observer.observe(frame.current);
+    window.addEventListener("resize", measure);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [status]);
+
   return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-default p-6">
-      <p className="text-sm text-muted">Word view (placeholder)</p>
-      <p>
-        Old: <strong>{oldFile.name}</strong>
-      </p>
-      <p>
-        New: <strong>{newFile.name}</strong>
-      </p>
+    <div className="flex flex-col gap-4">
+      {status.kind === "loading" && (
+        <p aria-live="polite" className="text-sm text-muted">
+          Reading the Word files…
+        </p>
+      )}
+      {status.kind === "error" && <ErrorMessage>{status.message}</ErrorMessage>}
+      {status.kind === "ready" && status.edits === 0 && (
+        <p className="text-sm text-muted" role="status">
+          No changes
+        </p>
+      )}
+
+      <div ref={frame} className="docx-diff relative pl-8">
+        <div className="absolute inset-y-0 left-0 w-8">
+          {signs.map((sign, i) => (
+            <span
+              key={i}
+              className="docx-gutter-sign"
+              style={{ top: sign.top, height: sign.height }}
+            >
+              <Gutter kind={sign.kind} />
+            </span>
+          ))}
+        </div>
+        {/* The page stays white in dark mode, so its shading stays light. */}
+        <div ref={shown} className="diff-paper" />
+      </div>
+
+      {/* The old file is drawn here only so that removed parts can be copied. */}
+      <div ref={hidden} aria-hidden hidden />
     </div>
   );
 }
