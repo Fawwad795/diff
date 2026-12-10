@@ -17,3 +17,11 @@
   --diff-added-mark: #3fb950;
   --diff-removed-mark: #f85149;
 }
+
+/* The change that next/previous just moved to. */
+.change-focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+  transition: outline-color 0.2s;
+}

@@ -1,8 +1,12 @@
+import type { DiffResult } from "./changeNav";
+
 // Placeholder: shows the two file names until the Docx view is built.
 
 export interface DocxDiffViewProps {
   oldFile: File;
   newFile: File;
+  /** Called once the diff is done, so the summary and navigation can show it. */
+  onResult?: (result: DiffResult) => void;
 }
 
 export function DocxDiffView({ oldFile, newFile }: DocxDiffViewProps) {
