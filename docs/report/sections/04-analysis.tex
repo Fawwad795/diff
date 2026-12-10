@@ -1,0 +1,53 @@
+\section{Complexity and correctness}
+\label{sec:analysis}
+
+Let $N$ and $M$ be the numbers of units in the old and the new file, and $D$
+the length of a shortest edit script, the number of units deleted or
+inserted.
+
+\textbf{Time.} The algorithm stops after round $D$, and round $d$ visits
+$d + 1$ diagonals, so at most $2D + 1$ diagonals ($-D$ to $D$) are ever used
+and $\sum_{d=0}^{D}(d+1) = O(D^2)$ diagonal visits happen. Work in a visit is a
+constant plus the snake. Each successful comparison in a snake advances $x$ on
+that diagonal, and the furthest point on a diagonal never moves backwards
+between rounds, so each diagonal is slid along at most once in total: at most
+$\min(N, M)$ steps per diagonal and $O((N+M)D)$ over all $2D+1$ diagonals. Each
+visit ends with at most one failed comparison, which adds $O(D^2)$. Since
+$D \le N + M$, $O(D^2) \subseteq O((N+M)D)$, and the total time is
+\[
+  O\big((N+M)\,D\big).
+\]
+For two files that differ in a few lines this is close to linear, while the
+LCS table always costs $\Theta(NM)$.
+
+\textbf{Space.} The frontier of round $d$ has $d+1$ entries. To recover the
+script we keep all of them, $\sum_{d=0}^{D}(d+1) = O(D^2)$ integers, plus the
+two input arrays. (Myers also gives a linear-space variant; we did not need
+it, since $D \le 5{,}000$ keeps the saved frontiers near 100\,MB.)
+
+\textbf{Correctness.} Call a $d$-path a path from $(0,0)$ with exactly $d$
+right or down steps, and let $V_d[k]$ be the furthest $x$ the algorithm
+records on diagonal $k$ in round $d$. We prove by induction on $d$ the
+following hypothesis:
+\begin{quote}
+\emph{$H(d)$: for every diagonal $k$ that a $d$-path can end on, $V_d[k]$ is
+the largest $x$ at which any $d$-path ends on diagonal $k$.}
+\end{quote}
+\emph{Base.} A $0$-path uses only diagonal steps, so it stays on diagonal 0,
+and the snake from $(0,0)$ follows matching lines as far as they go.
+\emph{Step.} Assume $H(d-1)$. A furthest $d$-path ending on diagonal $k$ is a
+$(d-1)$-path on diagonal $k-1$ or $k+1$, then one right or down step, then a
+snake. Replacing that $(d-1)$-path by the furthest one on its diagonal never
+ends further back: a point further along the same diagonal, after the same
+single step and a maximal snake, reaches at least as far, because the snake
+from an earlier point on a diagonal passes through or stops before any later
+start. So the furthest point on diagonal $k$ with $d$ edits extends the
+furthest point on $k-1$ (a right step) or on $k+1$ (a down step) with $d-1$
+edits. The algorithm tries exactly these two candidates and keeps the larger,
+so $H(d)$ holds.
+
+By $H$, $(N, M)$ is reached in round $d$ only if a $d$-path reaches it, and it
+is reached in the first round in which such a path exists. The returned script
+therefore has the minimum length $D$, and so the units it keeps form a longest
+common subsequence, which is what the LCS baseline also computes. Our test
+suite checks the two algorithms against each other on random inputs.
