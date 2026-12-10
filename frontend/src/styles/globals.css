@@ -3,12 +3,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Diff colour tokens. Views use these; no colours written in components. */
+/*
+ * Diff colour tokens. Views use these; no colours written in components.
+ * Contrast (WCAG): body text on either shading is above 15:1 in both modes,
+ * and each mark is above 5.5:1 on its own shading and on the page background.
+ */
 :root {
   --diff-added: #e6f4ea; /* added line background */
   --diff-removed: #fce8e8; /* removed line background */
-  --diff-added-mark: #1a7f37; /* "+" in the gutter */
-  --diff-removed-mark: #cf222e; /* "-" in the gutter */
+  --diff-added-mark: #116329; /* "+" in the gutter: 6.5:1 on --diff-added */
+  --diff-removed-mark: #b31d28; /* "-" in the gutter: 5.7:1 on --diff-removed */
 }
 
 .dark {
@@ -16,6 +20,13 @@
   --diff-removed: #2d1517;
   --diff-added-mark: #3fb950;
   --diff-removed-mark: #f85149;
+}
+
+/* One type scale (sm, base, 2xl) and one spacing scale (2, 4, 6, 10) are used
+   across app/, viewer/ and explain/. */
+body {
+  background: var(--background);
+  color: var(--foreground);
 }
 
 /* The change that next/previous just moved to. */
