@@ -1,8 +1,12 @@
+import type { DiffResult } from "./navigation";
+
 // Placeholder: shows the two file names until the PDF view is built.
 
 export interface PdfDiffViewProps {
   oldFile: File;
   newFile: File;
+  /** Called once the diff is done, so the summary and navigation can show it. */
+  onResult?: (result: DiffResult) => void;
 }
 
 export function PdfDiffView({ oldFile, newFile }: PdfDiffViewProps) {
