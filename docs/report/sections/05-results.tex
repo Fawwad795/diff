@@ -1,0 +1,40 @@
+\section{Results and limitations}
+\label{sec:results}
+
+We timed both algorithms in Node on generated file pairs (one warm-up run,
+then the median of five runs); the numbers are in
+\texttt{engine/bench/results.csv}. Figure~\ref{fig:runtime-n} keeps the edits
+at 10 and grows the file. Myers is faster at every size, and the gap widens
+with $n$: at $n = 5{,}000$ lines it takes 0.171\,ms against 140.6\,ms for the
+LCS table, about 820 times faster, and it still needs only 12.9\,ms at
+200{,}000 lines. The LCS baseline stops at 5{,}000 lines, because its table of
+$N \times M$ cells would pass our 25-million limit (about 100\,MB).
+Figure~\ref{fig:runtime-d} fixes $n = 2{,}000$ and grows the edits. The LCS
+time stays near 19\,ms whatever $D$ is, while Myers grows with $D$: it is still
+7.5 times faster at $D = 615$ (2.8 against 20.7\,ms), but the gap closes as the
+two files stop sharing lines, and at $D = 1{,}967$ the baseline wins
+(19.0 against 24.7\,ms). Real revisions sit far to the left of that point.
+
+\begin{figure}[ht]
+  \centering
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figures/runtime-vs-n.png}
+    \caption{Median time as the file grows, 10 edits (log-log).}
+    \label{fig:runtime-n}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figures/runtime-vs-d.png}
+    \caption{Median time as the edits grow, $n = 2{,}000$ lines.}
+    \label{fig:runtime-d}
+  \end{minipage}
+\end{figure}
+
+\textbf{Limitations.}
+(1)~Two-column PDFs need side-by-side mode, because a red band cut from the
+old page would cross both columns.
+(2)~Scanned PDFs are not supported: they have no text to compare.
+(3)~Word files are drawn closely but not exactly as Word draws them.
+(4)~Moved text shows as one removal and one addition.
+(5)~Files that differ by more than 5{,}000 edits are refused.
