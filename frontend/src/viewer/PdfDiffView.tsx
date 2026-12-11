@@ -5,10 +5,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { DiffTooLargeError, MAX_EDITS, myersDiff, type Op } from "@diff/engine";
 
-import { PdfPage, type PageBand } from "./PdfPage";
-import { byPage, changedLines } from "./pdfBands";
+import {
+  PdfPage,
+  type PageBand,
+  type PageRange,
+  type PageSlice,
+} from "./PdfPage";
+import { placeBands, planPage } from "./pdfStitch";
 import { PdfSideBySide } from "./PdfSideBySide";
-import { wholePage } from "./pageSlices";
 
 import { loadPdf, NoTextError, type PdfUnit } from "@/adapters/pdf";
 import { ErrorMessage } from "@/app/ErrorMessage";
@@ -88,8 +92,8 @@ export function useWidth(ref: React.RefObject<HTMLElement | null>): number {
  */
 export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
   const [state, setState] = useState<State>({ status: "loading" });
-  // Side by side is the default until removed lines can be shown inline.
-  const [mode, setMode] = useState<PdfMode>("side-by-side");
+  // Inline by default; side by side is the fallback for two-column pages.
+  const [mode, setMode] = useState<PdfMode>("inline");
   const frame = useRef<HTMLDivElement>(null);
   const frameWidth = useWidth(frame);
   const report = useRef(onResult);
@@ -172,7 +176,12 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
         </p>
       )}
       {done && mode === "inline" && width > 0 && (
-        <InlinePages newPdf={done.new} ops={done.ops} width={width} />
+        <InlinePages
+          newPdf={done.new}
+          oldPdf={done.old}
+          ops={done.ops}
+          width={width}
+        />
       )}
       {done && mode === "side-by-side" && halfWidth > 0 && (
         <PdfSideBySide
@@ -187,28 +196,58 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
 }
 
 interface PagesProps {
+  oldPdf: OpenedPdf;
   newPdf: OpenedPdf;
   ops: Op[];
   width: number;
 }
 
-/** The new file's pages, with every added line shaded. */
-function InlinePages({ newPdf, ops, width }: PagesProps) {
-  const pages = useMemo(() => {
-    const added = byPage(changedLines(ops, newPdf.units, "added"));
+/**
+ * The new file's pages with every added line shaded, and every removed run of
+ * lines cut from the old page and stitched in, in red, where it used to be.
+ */
+function InlinePages({ oldPdf, newPdf, ops, width }: PagesProps) {
+  const pages = useMemo(
+    () =>
+      newPdf.pages.map((page, i) => {
+        const pageHeight = page.getViewport({ scale: 1 }).height;
+        const plan = planPage(
+          i + 1,
+          pageHeight,
+          ops,
+          oldPdf.units,
+          newPdf.units,
+        );
+        const slices: PageSlice[] = plan.map((segment) =>
+          segment.kind === "new"
+            ? { page, fromY: segment.fromY, toY: segment.toY }
+            : {
+                page: oldPdf.pages[segment.page - 1],
+                fromY: segment.fromY,
+                toY: segment.toY,
+              },
+        );
+        const bands: PageBand[] = placeBands(
+          i + 1,
+          plan,
+          ops,
+          oldPdf.units,
+          newPdf.units,
+        );
+        const removed: PageRange[] = [];
+        let top = 0;
 
-    return newPdf.pages.map((page, i) => ({
-      slices: wholePage(page),
-      bands: (added.get(i + 1) ?? []).map(
-        ({ top, height, kind, first }): PageBand => ({
-          top,
-          height,
-          kind,
-          first,
-        }),
-      ),
-    }));
-  }, [newPdf, ops]);
+        for (const segment of plan) {
+          const height = segment.toY - segment.fromY;
+
+          if (segment.kind === "old") removed.push({ top, height });
+          top += height;
+        }
+
+        return { slices, bands, removed };
+      }),
+    [oldPdf, newPdf, ops],
+  );
 
   return (
     <div className="diff-paper flex flex-col items-center gap-4">
@@ -217,6 +256,7 @@ function InlinePages({ newPdf, ops, width }: PagesProps) {
           key={i}
           bands={page.bands}
           label={`Page ${i + 1}`}
+          removed={page.removed}
           slices={page.slices}
           width={width}
         />
