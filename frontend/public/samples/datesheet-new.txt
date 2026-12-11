@@ -1,0 +1,32 @@
+Fall 2026 Final Examinations: Date Sheet
+Department of Computing, Riverside Institute of Technology. Revised 9 December 2026.
+
+Code      Course title                          Date               Time     Room
+--------  ------------------------------------  -----------------  -------  ---------
+CS-101    Introduction to Programming           Mon 11 Jan 2027    09:00    Hall A
+CS-112    Discrete Structures                   Mon 11 Jan 2027    14:00    Hall B
+MA-101    Calculus I                            Tue 12 Jan 2027    09:00    Hall A
+PH-102    Physics for Engineers                 Thu 28 Jan 2027    14:00    Room 204
+HU-110    Academic Writing                      Wed 13 Jan 2027    09:00    Room 105
+CS-201    Data Structures                       Wed 13 Jan 2027    14:00    Hall A
+CS-211    Computer Organization                 Thu 14 Jan 2027    09:00    Hall B
+MA-202    Linear Algebra                        Thu 14 Jan 2027    14:00    Room 204
+CS-221    Object-Oriented Design                Fri 15 Jan 2027    09:00    Hall A
+EE-210    Digital Logic Design                  Fri 15 Jan 2027    14:00    Lab 3
+CS-251    Design and Analysis of Algorithms     Mon 18 Jan 2027    09:00    Hall A
+CS-261    Database Systems                      Wed 27 Jan 2027    14:00    Hall B
+MA-210    Probability and Statistics            Tue 19 Jan 2027    09:00    Room 301
+CS-271    Operating Systems                     Tue 19 Jan 2027    14:00    Hall C
+CS-281    Theory of Computation                 Wed 20 Jan 2027    09:00    Room 204
+CS-301    Computer Networks                     Thu 21 Jan 2027    09:00    Hall B
+CS-311    Software Engineering                  Thu 21 Jan 2027    14:00    Hall A
+CS-321    Artificial Intelligence               Thu 28 Jan 2027    09:00    Hall A
+CS-331    Compiler Construction                 Fri 22 Jan 2027    14:00    Room 301
+CS-335    Natural Language Processing           Fri 22 Jan 2027    17:00    Room 204
+CS-341    Computer Graphics                     Mon 25 Jan 2027    09:00    Lab 2
+CS-351    Information Security                  Mon 25 Jan 2027    14:00    Hall B
+CS-361    Machine Learning                      Tue 26 Jan 2027    09:00    Hall A
+MG-301    Entrepreneurship                      Tue 26 Jan 2027    14:00    Room 105
+CS-371    Parallel Computing                    Wed 27 Jan 2027    09:00    Room 204
+
+Students must bring their student card. Report to the room 15 minutes before the start time.
