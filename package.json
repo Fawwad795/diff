@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "npm test --workspaces",
     "build": "npm run build --workspaces",
-    "preview": "npm run preview -w frontend"
+    "preview": "npm run preview -w frontend",
+    "bench": "npm run bench -w engine"
   },
   "devDependencies": {
     "@eslint/compat": "1.4.1",

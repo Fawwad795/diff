@@ -97,3 +97,40 @@ tr.diff-removed > td {
   border-radius: 2px;
   transition: outline-color 0.2s;
 }
+
+/* PDF view: a drawn page and the shading laid over it. The page stays white;
+   the shading multiplies with it, so the text under a band stays as dark as
+   it was drawn. */
+.pdf-page {
+  position: relative;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+.pdf-page > canvas {
+  display: block;
+}
+.pdf-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.pdf-band-added {
+  background-color: var(--diff-added);
+}
+.pdf-band-removed {
+  background-color: var(--diff-removed);
+}
+
+/* PDF view gutter: one sign per shaded line. */
+.pdf-gutter-sign {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+}

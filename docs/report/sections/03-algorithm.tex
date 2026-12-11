@@ -1,0 +1,56 @@
+\section{Algorithm}
+\label{sec:algorithm}
+
+\textbf{The problem.} Given the old units $A = a_1 \dots a_N$ and the new units
+$B = b_1 \dots b_M$, find a shortest \emph{edit script}: a list of deletions
+from $A$ and insertions from $B$ that turns $A$ into $B$. Its length $D$ is the
+number of changed lines a reader has to look at, so a shorter script is a
+clearer view. The units kept are then a longest common subsequence.
+
+\textbf{The edit grid.} Myers~\cite{myers86} recasts the problem as a shortest
+path. Picture a grid of points $(x, y)$ with $0 \le x \le N$ and
+$0 \le y \le M$. A step right, $(x,y) \to (x+1,y)$, deletes $a_{x+1}$; a step
+down inserts $b_{y+1}$; and when $a_{x+1} = b_{y+1}$ a diagonal step keeps the
+line for free. A path from $(0,0)$ to $(N,M)$ is an edit script, and its cost
+is its number of right and down steps. Diagonal $k$ is the set of points with
+$x - y = k$, so a right step moves to diagonal $k+1$ and a down step to $k-1$.
+
+\textbf{The greedy idea.} Round $d$ computes, for every diagonal
+$k \in \{-d, -d+2, \dots, d\}$, the furthest point $V_d[k]$ (its $x$) that a
+path with exactly $d$ edits can reach. A path into diagonal $k$ comes from
+diagonal $k+1$ by a down step or from $k-1$ by a right step; we start from
+whichever neighbour is further along, then slide down the diagonal (the
+\emph{snake}) while the lines match. The first round that reaches $(N, M)$
+gives $D$. Saving each round's $V_d$ lets us walk back from the corner and
+recover the script.
+
+\begin{algorithm}[ht]
+\caption{Greedy shortest edit script (Myers, 1986)}
+\label{alg:myers}
+\begin{algorithmic}[1]
+\State $V[1] \gets 0$
+\For{$d \gets 0$ \textbf{to} $N + M$}
+  \For{$k \gets -d$ \textbf{to} $d$ \textbf{step} $2$}
+    \If{$k = -d$ \textbf{or} ($k \ne d$ \textbf{and} $V[k-1] < V[k+1]$)}
+      \State $x \gets V[k+1]$ \Comment{down step: insert $b_{y}$}
+    \Else
+      \State $x \gets V[k-1] + 1$ \Comment{right step: delete $a_x$}
+    \EndIf
+    \State $y \gets x - k$
+    \While{$x < N$ \textbf{and} $y < M$ \textbf{and} $a_{x+1} = b_{y+1}$}
+      \State $x \gets x + 1$;\; $y \gets y + 1$ \Comment{snake}
+    \EndWhile
+    \State $V[k] \gets x$
+    \If{$x \ge N$ \textbf{and} $y \ge M$}
+      \State \Return $d$ and the saved rounds, to trace the path back
+    \EndIf
+  \EndFor
+  \State save a copy of $V[-d..d]$ as round $d$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+The engine implements Algorithm~\ref{alg:myers} in TypeScript and stops with
+an error once $d$ passes $5{,}000$. For comparison we also wrote the textbook
+dynamic program for the longest common subsequence, which fills an
+$(N+1) \times (M+1)$ table in $O(NM)$ time and space.

@@ -224,7 +224,7 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
             </p>
           </div>
 
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)]">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,auto)_minmax(20rem,1fr)]">
             <div className="flex flex-col gap-2">
               <EditGrid
                 aLabels={gridLabels(input.a)}
@@ -235,7 +235,7 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-6">
-              <dl className="grid grid-cols-3 gap-4">
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-4">
                 <Counter
                   label="Round"
                   value={picture.d === null ? "–" : String(picture.d)}
