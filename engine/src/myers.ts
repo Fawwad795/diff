@@ -21,13 +21,17 @@ export const MAX_EDITS = 5000;
  *
  * Time: O((N + M) D), where N and M are the lengths of `a` and `b`.
  * Space: O(D^2), because the frontier of every round is saved for the walk
- * back. Throws DiffTooLargeError when D passes MAX_EDITS, which keeps the
- * saved frontiers at about 100 MB.
+ * back. Throws DiffTooLargeError when D passes `maxEdits`. The default,
+ * MAX_EDITS, keeps the saved frontiers at about 100 MB.
  */
-export function myersDiff(a: string[], b: string[]): Op[] {
+export function myersDiff(
+  a: string[],
+  b: string[],
+  maxEdits = MAX_EDITS,
+): Op[] {
   const n = a.length;
   const m = b.length;
-  const limit = Math.min(n + m, MAX_EDITS);
+  const limit = Math.min(n + m, maxEdits);
 
   // v[k + offset] is the furthest x reached on diagonal k. One spare slot on
   // each side lets round d read diagonals -d - 1 and d + 1 without a check.
@@ -58,7 +62,7 @@ export function myersDiff(a: string[], b: string[]): Op[] {
   }
 
   throw new DiffTooLargeError(
-    `The two files differ in more than ${MAX_EDITS} places`,
+    `The two files differ in more than ${maxEdits} places`,
   );
 }
 
