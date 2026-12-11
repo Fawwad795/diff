@@ -6,8 +6,6 @@ Drop the old and the new version of a file on the page. Diff shows the new docum
 
 **Live app:** https://fawwad795.github.io/diff/
 
-<!-- Screenshots are added once the views are final (see #34). -->
-
 | Text | Word |
 |---|---|
 | ![Text view](docs/screenshots/text.png) | ![Word view](docs/screenshots/word.png) |
