@@ -1,0 +1,28 @@
+% The three stages of Diff. Compile with: pdflatex pipeline.tex
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\begin{document}
+\sffamily\small
+\begin{tikzpicture}[
+    node distance=5mm and 7mm,
+    file/.style={draw, rounded corners=2pt, minimum width=17mm, minimum height=7mm, align=center, fill=gray!8},
+    stage/.style={draw, thick, rounded corners=3pt, minimum width=30mm, minimum height=11mm, align=center, fill=blue!6},
+    data/.style={font=\footnotesize\ttfamily, align=center},
+    arr/.style={-{Stealth[length=2mm]}, thick},
+  ]
+  \node[file] (old) {old file};
+  \node[file, below=of old] (new) {new file};
+  \node[stage, right=of old] (ad1) {Adapter\\[-1pt]{\footnotesize .txt / .docx / .pdf}};
+  \node[stage, right=of new] (ad2) {Adapter\\[-1pt]{\footnotesize .txt / .docx / .pdf}};
+  \node[stage, anchor=west] (eng) at ($(ad1.east)!0.5!(ad2.east) + (16mm,0)$) {Engine\\[-1pt]{\footnotesize Myers O(ND)}};
+  \node[stage, right=14mm of eng] (view) {View\\[-1pt]{\footnotesize shade + gutter}};
+  \node[file, right=of view, fill=green!10] (out) {shaded\\document};
+  \draw[arr] (old) -- (ad1);
+  \draw[arr] (new) -- (ad2);
+  \draw[arr] (ad1.east) -- node[data, above, sloped] {keys} (eng.north west);
+  \draw[arr] (ad2.east) -- node[data, below, sloped] {keys} (eng.south west);
+  \draw[arr] (eng) -- node[data, above] {ops} (view);
+  \draw[arr] (view) -- (out);
+  \draw[arr, dashed, gray] (ad2.south) |- ++(0,-6mm) -| node[data, pos=0.25, below, text=black] {units with anchors (element, line or page box)} (view.south);
+\end{tikzpicture}
+\end{document}

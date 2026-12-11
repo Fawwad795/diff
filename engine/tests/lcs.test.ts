@@ -75,16 +75,16 @@ describe("lcsDiff", () => {
     expect(() => lcsDiff(a, b)).toThrow(DiffTooLargeError);
   });
 
-  it("accepts a table of exactly 25,000,000 cells and refuses one cell more", () => {
+  it("accepts two files of 5,000 lines and refuses one line more", () => {
     expect(MAX_LCS_CELLS).toBe(25_000_000);
 
-    // (4999 + 1) * (4999 + 1) = 25,000,000 cells: allowed.
-    const a = Array.from({ length: 4999 }, () => "same");
+    // 5000 * 5000 = 25,000,000 line pairs: allowed.
+    const a = Array.from({ length: 5000 }, () => "same");
     const ops = lcsDiff(a, a);
-    expect(ops).toHaveLength(4999);
+    expect(ops).toHaveLength(5000);
     expect(editCount(ops)).toBe(0);
 
-    // (5000 + 1) * (4999 + 1) = 25,005,000 cells: refused.
+    // 5001 * 5000 = 25,005,000 line pairs: refused.
     expect(() => lcsDiff([...a, "same"], a)).toThrow(DiffTooLargeError);
   });
 });
