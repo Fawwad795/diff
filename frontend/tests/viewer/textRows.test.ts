@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { myersDiff } from "@diff/engine";
 import { describe, expect, it } from "vitest";
 
@@ -214,5 +217,41 @@ describe("splitByMarks", () => {
     ]);
 
     expect(pieces.map((p) => p.text).join("")).toBe(text);
+  });
+});
+
+describe("buildRows on the text date sheet sample", () => {
+  const sample = (name: string) =>
+    readFileSync(
+      fileURLToPath(new URL(`../../public/samples/${name}`, import.meta.url)),
+      "utf8",
+    );
+  const rows = rowsFor(sample("datesheet-old.txt"), sample("datesheet-new.txt"));
+  /** The marked words of each changed row, as "-" or "+" and the words. */
+  const marked = rows
+    .filter((row) => row.kind !== "equal")
+    .map(
+      (row) =>
+        `${row.kind === "added" ? "+" : "-"} ${splitByMarks(row.text, row.marks)
+          .filter((piece) => piece.marked)
+          .map((piece) => piece.text)
+          .join(" | ")}`,
+    );
+
+  it("marks only the words that changed inside each changed line", () => {
+    expect(marked).toEqual([
+      "- Issued 1",
+      "+ Revised 9",
+      "- Tue 12",
+      "+ Thu 28",
+      "- Mon 18",
+      "+ Wed 27",
+      "- A",
+      "+ C",
+      "- ",
+      "- Fri 22",
+      "+ Thu 28",
+      "+ ",
+    ]);
   });
 });

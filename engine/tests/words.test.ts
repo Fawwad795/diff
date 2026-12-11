@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import type { Op } from "../src/index.ts";
 
-import { myersDiff, pairChangedLines, wordDiff } from "../src/index.ts";
+import {
+  MAX_WORD_EDITS,
+  myersDiff,
+  pairChangedLines,
+  wordDiff,
+} from "../src/index.ts";
 
 /** The pieces of `line` that the ranges cover. */
 const marked = (line: string, ranges: { start: number; end: number }[]) =>
@@ -65,13 +70,35 @@ describe("wordDiff", () => {
   });
 
   it("marks a change in punctuation alone", () => {
-    expect(words("09:00", "09.00")).toEqual([[":"], ["."]]);
+    expect(words("Rooms 4, 5", "Rooms 4; 5")).toEqual([[","], [";"]]);
+    expect(words("Starts 09:00", "Starts 09-00")).toEqual([[":"], ["-"]]);
   });
 
-  it("ignores a change in the spacing between words", () => {
-    expect(wordDiff("Exam  on\tMonday", "Exam on Monday")).toEqual({
+  it("ignores a change in the spacing next to words that changed", () => {
+    expect(words("Exam  on\tMonday", "Exam on Tuesday")).toEqual([
+      ["Monday"],
+      ["Tuesday"],
+    ]);
+  });
+
+  it("marks the spacing that changed when no word changed", () => {
+    expect(words("Exam  on\tMonday", "Exam on Monday")).toEqual([
+      ["  ", "\t"],
+      [" ", " "],
+    ]);
+  });
+
+  it("marks a change in indentation", () => {
+    expect(wordDiff("    return x;", "  return x;")).toEqual({
+      old: [{ start: 0, end: 4 }],
+      new: [{ start: 0, end: 2 }],
+    });
+  });
+
+  it("marks only the new space when a space was added where there was none", () => {
+    expect(wordDiff("Hall A,B", "Hall A, B")).toEqual({
       old: [],
-      new: [],
+      new: [{ start: 7, end: 8 }],
     });
   });
 
@@ -94,6 +121,41 @@ describe("wordDiff", () => {
     ]);
   });
 
+  it("keeps accents written as separate marks inside their word", () => {
+    // "e" followed by a combining acute accent, not the single letter é.
+    expect(words("cafe\u0301 ouvert", "cafe\u0301 ferme\u0301")).toEqual([
+      ["ouvert"],
+      ["ferme\u0301"],
+    ]);
+  });
+
+  it("keeps vowel signs inside Hindi and Urdu words", () => {
+    expect(words("नमस्ते दुनिया", "नमस्ते संसार")).toEqual([
+      ["दुनिया"],
+      ["संसार"],
+    ]);
+    expect(words("کتاب پڑھیں", "کتاب لکھیں")).toEqual([["پڑھیں"], ["لکھیں"]]);
+  });
+
+  it("finds words in Chinese, which has no spaces", () => {
+    expect(words("我喜欢吃苹果", "我喜欢吃香蕉")).toEqual([["苹果"], ["香蕉"]]);
+  });
+
+  it("never cuts an emoji or a flag in two", () => {
+    expect(words("Team 🇵🇰 won", "Team 🇵🇱 won")).toEqual([["🇵🇰"], ["🇵🇱"]]);
+    expect(words("Family 👨‍👩‍👧 trip", "Family 👨‍👩‍👦 trip")).toEqual([
+      ["👨‍👩‍👧"],
+      ["👨‍👩‍👦"],
+    ]);
+  });
+
+  it("treats a word with an apostrophe as one word", () => {
+    expect(words("I don't agree", "I can't agree")).toEqual([
+      ["don't"],
+      ["can't"],
+    ]);
+  });
+
   it("returns no ranges when the lines are too different to diff", () => {
     const oldLine = Array.from({ length: 3000 }, (_, i) => `a${i}`).join(" ");
     const newLine = Array.from({ length: 3000 }, (_, i) => `b${i}`).join(" ");
@@ -102,6 +164,29 @@ describe("wordDiff", () => {
       old: [],
       new: [],
     });
+  });
+
+  it("still marks a small change inside a very long line", () => {
+    const line = Array.from({ length: 20000 }, (_, i) => `w${i}`).join(" ");
+
+    expect(words(line, line.replace("w500 ", "W500 "))).toEqual([
+      ["w500"],
+      ["W500"],
+    ]);
+  });
+
+  it(`gives up past ${MAX_WORD_EDITS} word edits`, () => {
+    const line = (n: number, tag: string) =>
+      Array.from({ length: n }, (_, i) => `${tag}${i}`).join(" ");
+    const near = MAX_WORD_EDITS / 2 - 1;
+    const past = MAX_WORD_EDITS / 2 + 1;
+
+    expect(
+      wordDiff(`same ${line(near, "a")}`, `same ${line(near, "b")}`).old,
+    ).toHaveLength(1);
+    expect(
+      wordDiff(`same ${line(past, "a")}`, `same ${line(past, "b")}`),
+    ).toEqual({ old: [], new: [] });
   });
 });
 

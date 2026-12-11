@@ -23,16 +23,69 @@ interface Token extends Range {
   text: string;
 }
 
-// A word is a run of letters, digits and underscores. Any other character
-// that is not a space is a word of its own, so "Monday," is "Monday" and ",".
-const WORD = /[\p{L}\p{N}_]+|[^\s\p{L}\p{N}_]/gu;
+/**
+ * The most word edits wordDiff looks for. Two lines further apart than this
+ * changed as a whole, and the cap keeps a pair of long, unrelated lines from
+ * costing more than a few milliseconds.
+ */
+export const MAX_WORD_EDITS = 1000;
 
-function tokens(line: string): Token[] {
-  return Array.from(line.matchAll(WORD), (match) => ({
-    text: match[0],
-    start: match.index,
-    end: match.index + match[0].length,
-  }));
+// Words as Unicode defines them (UAX #29), so accents and vowel signs stay
+// inside their word, Chinese and Japanese split into words without spaces,
+// and an emoji or flag is never cut in two. Every current browser has
+// Intl.Segmenter (Firefox since version 125); where it is missing, lines keep
+// their shading and no words are marked.
+const segmenter =
+  typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter(undefined, { granularity: "word" })
+    : undefined;
+
+const SPACE = /^\s+$/u;
+
+/**
+ * Splits a line into words. A word as above, or any other piece that is not
+ * a space, such as a comma, is a token of its own, so "Monday," is "Monday"
+ * and ",". Spaces are left out.
+ */
+function tokens(line: string, words: Intl.Segmenter): Token[] {
+  const out: Token[] = [];
+
+  for (const { segment, index } of words.segment(line)) {
+    if (SPACE.test(segment)) continue;
+    out.push({ text: segment, start: index, end: index + segment.length });
+  }
+
+  return out;
+}
+
+/**
+ * When the words match but the lines do not, only the spacing changed. Each
+ * line has one gap before, between and after its words; this returns the
+ * gaps that differ from their partner, leaving out empty ones.
+ */
+function spacing(
+  oldLine: string,
+  oldTokens: Token[],
+  newLine: string,
+  newTokens: Token[],
+): WordDiff {
+  const gap = (line: string, all: Token[], i: number): Range => ({
+    start: i === 0 ? 0 : all[i - 1].end,
+    end: i === all.length ? line.length : all[i].start,
+  });
+  const text = (line: string, { start, end }: Range) => line.slice(start, end);
+  const out: WordDiff = { old: [], new: [] };
+
+  for (let i = 0; i <= oldTokens.length; i++) {
+    const before = gap(oldLine, oldTokens, i);
+    const after = gap(newLine, newTokens, i);
+
+    if (text(oldLine, before) === text(newLine, after)) continue;
+    if (before.end > before.start) out.old.push(before);
+    if (after.end > after.start) out.new.push(after);
+  }
+
+  return out;
 }
 
 /**
@@ -55,21 +108,28 @@ function ranges(all: Token[], changed: number[]): Range[] {
 
 /**
  * Splits both lines into words, runs myersDiff on them and returns the
- * character ranges that changed in each line. Spacing is not compared.
+ * character ranges that changed in each line.
+ *
+ * Spacing is compared only when no word changed: then the gaps that changed
+ * are marked, so a line that only gained a space still shows where. When
+ * words changed, a change in the spacing around them is not marked.
  *
  * Returns no ranges when the lines share no word: then the whole line
  * changed, which the line's own shading already says. The same goes for two
- * lines too far apart for myersDiff.
+ * lines more than MAX_WORD_EDITS word edits apart.
  */
 export function wordDiff(oldLine: string, newLine: string): WordDiff {
-  const oldTokens = tokens(oldLine);
-  const newTokens = tokens(newLine);
+  if (!segmenter || oldLine === newLine) return { old: [], new: [] };
+
+  const oldTokens = tokens(oldLine, segmenter);
+  const newTokens = tokens(newLine, segmenter);
   let ops: Op[];
 
   try {
     ops = myersDiff(
       oldTokens.map((token) => token.text),
       newTokens.map((token) => token.text),
+      MAX_WORD_EDITS,
     );
   } catch (error) {
     if (error instanceof DiffTooLargeError) return { old: [], new: [] };
@@ -86,6 +146,9 @@ export function wordDiff(oldLine: string, newLine: string): WordDiff {
     else shared++;
   }
 
+  if (deleted.length === 0 && inserted.length === 0) {
+    return spacing(oldLine, oldTokens, newLine, newTokens);
+  }
   if (shared === 0) return { old: [], new: [] };
 
   return { old: ranges(oldTokens, deleted), new: ranges(newTokens, inserted) };
