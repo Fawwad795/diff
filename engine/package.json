@@ -8,6 +8,10 @@
   },
   "scripts": {
     "test": "vitest run",
-    "build": "tsc"
+    "build": "tsc",
+    "bench": "tsx bench/run.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }

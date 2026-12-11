@@ -45,7 +45,7 @@ file -> adapter -> units (key, text, anchor) -> diff engine -> ops -> view
 - The **engine** (`engine/src/`) only sees two arrays of keys. `myersDiff(a, b)` and `lcsDiff(a, b)` both return a list of `Op`: `equal`, `delete` or `insert`.
 - A **view** (`frontend/src/viewer/`) walks the ops and uses the anchors to shade the document.
 
-Limits: `myersDiff` stops when the edit count passes 5,000. `lcsDiff` refuses tables above 25 million cells. Both throw `DiffTooLargeError`.
+Limits: `myersDiff` stops when the edit count passes 5,000. `lcsDiff` refuses inputs where N × M passes 25 million line comparisons, so two files of 5,000 lines each are the largest it accepts (a table of about 100 MB). Both throw `DiffTooLargeError`.
 
 ## Rules every view follows
 
