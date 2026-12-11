@@ -37,8 +37,9 @@ laid over the image. For a run of removed lines, the view draws the old page at
 the same scale and cuts out the horizontal band that held those lines. The new
 page is split just below the line that preceded the run, and the red band is
 stitched into the gap. The page grows taller, but nothing on it moves sideways
-or changes font. For two-column pages, where a band would cut across both
-columns, the view falls back to showing old and new pages side by side.
+or changes font. Inline is the default; for two-column pages, where a band
+would cut across both columns, the reader can switch to Side by side, which
+shows the old and new pages next to each other.
 
 Every view marks the first element of each changed run with a
 \texttt{data-change} attribute, which the next and previous buttons use in
