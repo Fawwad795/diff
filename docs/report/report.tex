@@ -1,0 +1,37 @@
+% The project report. Each section lives in its own file under sections/.
+% Build from this folder:  pdflatex report.tex  (twice, for the references)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+
+\title{\textbf{Diff}: showing what changed in a document,\\ with Myers' $O(ND)$ algorithm}
+\author{Md.\ Shaheer Saleh \and Syed Fawwad Ahmed \and Md.\ Jahanzeb Babar\\[2pt]
+  \small CS-251 Design and Analysis of Algorithms}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\input{sections/01-motivation}
+\input{sections/02-design}
+\input{sections/03-algorithm}
+\input{sections/04-analysis}
+\input{sections/05-results}
+\input{sections/06-team}
+
+\begin{thebibliography}{1}
+\bibitem{myers86}
+E.~W. Myers.
+\newblock An ${O}({ND})$ difference algorithm and its variations.
+\newblock \emph{Algorithmica}, 1(2):251--266, 1986.
+\end{thebibliography}
+
+\end{document}
