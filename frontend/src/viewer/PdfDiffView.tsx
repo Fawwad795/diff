@@ -2,10 +2,13 @@ import type { DiffResult } from "./navigation";
 import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { DiffTooLargeError, MAX_EDITS, myersDiff, type Op } from "@diff/engine";
 
-import { PdfPage, type PageBand, type PageSlice } from "./PdfPage";
+import { PdfPage, type PageBand } from "./PdfPage";
 import { byPage, changedLines } from "./pdfBands";
+import { PdfSideBySide } from "./PdfSideBySide";
+import { wholePage } from "./pageSlices";
 
 import { loadPdf, NoTextError, type PdfUnit } from "@/adapters/pdf";
 import { ErrorMessage } from "@/app/ErrorMessage";
@@ -28,6 +31,11 @@ type State =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "done"; old: OpenedPdf; new: OpenedPdf; ops: Op[] };
+
+export type PdfMode = "inline" | "side-by-side";
+
+/** The space between the two columns of side-by-side mode, in CSS pixels. */
+const COLUMN_GAP = 16;
 
 /** The widest a page is drawn, in CSS pixels. */
 export const MAX_PAGE_WIDTH = 900;
@@ -74,17 +82,14 @@ export function useWidth(ref: React.RefObject<HTMLElement | null>): number {
   return width;
 }
 
-/** A whole page as one slice. */
-export function wholePage(page: PDFPageProxy): PageSlice[] {
-  return [{ page, fromY: 0, toY: page.getViewport({ scale: 1 }).height }];
-}
-
 /**
  * Compares two PDFs and draws the new one page by page as it was designed,
  * with added lines shaded green and `+` in the gutter.
  */
 export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
   const [state, setState] = useState<State>({ status: "loading" });
+  // Side by side is the default until removed lines can be shown inline.
+  const [mode, setMode] = useState<PdfMode>("side-by-side");
   const frame = useRef<HTMLDivElement>(null);
   const frameWidth = useWidth(frame);
   const report = useRef(onResult);
@@ -130,6 +135,11 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
     MAX_PAGE_WIDTH,
     Math.max(0, frameWidth - GUTTER_WIDTH),
   );
+  const halfWidth = Math.min(
+    MAX_PAGE_WIDTH,
+    Math.max(0, (frameWidth - COLUMN_GAP) / 2 - GUTTER_WIDTH),
+  );
+  const done = state.status === "done" ? state : null;
 
   return (
     <div ref={frame} className="flex flex-col gap-4">
@@ -139,8 +149,38 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
         </p>
       )}
       {state.status === "error" && <ErrorMessage>{state.message}</ErrorMessage>}
-      {state.status === "done" && width > 0 && (
-        <InlinePages newPdf={state.new} ops={state.ops} width={width} />
+      {done && (
+        <ToggleButtonGroup
+          disallowEmptySelection
+          aria-label="How to show the PDFs"
+          selectedKeys={[mode]}
+          selectionMode="single"
+          size="sm"
+          onSelectionChange={(keys) => {
+            const [key] = [...keys];
+
+            if (key) setMode(key as PdfMode);
+          }}
+        >
+          <ToggleButton id="inline">Inline</ToggleButton>
+          <ToggleButton id="side-by-side">Side by side</ToggleButton>
+        </ToggleButtonGroup>
+      )}
+      {done && done.ops.every((op) => op.kind === "equal") && (
+        <p className="text-sm text-muted" role="status">
+          No changes
+        </p>
+      )}
+      {done && mode === "inline" && width > 0 && (
+        <InlinePages newPdf={done.new} ops={done.ops} width={width} />
+      )}
+      {done && mode === "side-by-side" && halfWidth > 0 && (
+        <PdfSideBySide
+          newPdf={done.new}
+          oldPdf={done.old}
+          ops={done.ops}
+          width={halfWidth}
+        />
       )}
     </div>
   );
@@ -169,26 +209,18 @@ function InlinePages({ newPdf, ops, width }: PagesProps) {
       ),
     }));
   }, [newPdf, ops]);
-  const unchanged = ops.every((op) => op.kind === "equal");
 
   return (
-    <>
-      {unchanged && (
-        <p className="text-sm text-muted" role="status">
-          No changes
-        </p>
-      )}
-      <div className="diff-paper flex flex-col items-center gap-4">
-        {pages.map((page, i) => (
-          <PdfPage
-            key={i}
-            bands={page.bands}
-            label={`Page ${i + 1}`}
-            slices={page.slices}
-            width={width}
-          />
-        ))}
-      </div>
-    </>
+    <div className="diff-paper flex flex-col items-center gap-4">
+      {pages.map((page, i) => (
+        <PdfPage
+          key={i}
+          bands={page.bands}
+          label={`Page ${i + 1}`}
+          slices={page.slices}
+          width={width}
+        />
+      ))}
+    </div>
   );
 }
