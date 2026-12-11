@@ -20,8 +20,9 @@ $D \le N + M$, $O(D^2) \subseteq O((N+M)D)$, and the total time is
 For two files that differ in a few lines this is close to linear, while the
 LCS table always costs $\Theta(NM)$.
 
-\textbf{Space.} The frontier of round $d$ has $d+1$ entries. To recover the
-script we keep all of them, $\sum_{d=0}^{D}(d+1) = O(D^2)$ integers, plus the
+\textbf{Space.} The frontier of round $d$ has $2d+1$ entries, one per diagonal
+$k = -d, \dots, d$. To recover the script we keep all of them,
+$\sum_{d=0}^{D}(2d+1) = (D+1)^2 = O(D^2)$ integers, plus the
 two input arrays. (Myers also gives a linear-space variant; we did not need
 it, since $D \le 5{,}000$ keeps the saved frontiers near 100\,MB.)
 
