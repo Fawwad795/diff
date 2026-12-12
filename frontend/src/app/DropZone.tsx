@@ -65,7 +65,9 @@ export function DropZone({ label, file, onFile }: DropZoneProps) {
         {file ? <FileCheckIcon size={20} /> : <FileUpIcon size={20} />}
       </span>
       <span className="text-sm font-medium text-muted">{label}</span>
-      <span className="break-all text-base font-semibold">
+      {/* Breaks inside a word only when one word, such as a long file name, is
+          wider than the box. */}
+      <span className="text-base font-semibold wrap-anywhere">
         {file ? file.name : "Drop a file here or click to choose"}
       </span>
       <span className="text-sm text-muted">
