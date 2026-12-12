@@ -7,3 +7,5 @@ export { MAX_EDITS, myersDiff } from "./myers.ts";
 export { lcsDiff, MAX_LCS_CELLS } from "./lcs.ts";
 export type { Point, Step } from "./steps.ts";
 export { MAX_STEP_UNITS, myersSteps } from "./steps.ts";
+export type { LinePair, Range, WordDiff } from "./words.ts";
+export { MAX_WORD_EDITS, pairChangedLines, wordDiff } from "./words.ts";

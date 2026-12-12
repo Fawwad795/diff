@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import { Button } from "@heroui/react";
 
 import { AppTab, Header } from "@/app/Header";
+import { StickyBar } from "@/app/StickyBar";
 import { ChosenFiles, UploadPanel } from "@/app/UploadPanel";
+import { ArrowLeftIcon } from "@/components/icons";
 import { ExplainTab } from "@/explain/ExplainTab";
 import { ChangeNav } from "@/viewer/ChangeNav";
 import { DiffResult } from "@/viewer/navigation";
@@ -38,16 +40,17 @@ function App() {
     const View = VIEWS[chosen.kind];
 
     body = (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-6">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
         <div>
           <Button size="sm" variant="tertiary" onPress={() => choose(null)}>
-            ← Compare other files
+            <ArrowLeftIcon />
+            Compare other files
           </Button>
         </div>
         {result && (
-          <div className="sticky top-0 z-10 border-b border-separator bg-background py-2">
+          <StickyBar>
             <ChangeNav result={result} viewRoot={viewRoot} />
-          </div>
+          </StickyBar>
         )}
         <div ref={viewRoot}>
           <View

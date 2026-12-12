@@ -13,6 +13,8 @@
   --diff-removed: #fce8e8; /* removed line background */
   --diff-added-mark: #116329; /* "+" in the gutter: 6.5:1 on --diff-added */
   --diff-removed-mark: #b31d28; /* "-" in the gutter: 5.7:1 on --diff-removed */
+  --diff-added-strong: #abf2bc; /* changed words inside an added line */
+  --diff-removed-strong: #ffc1c0; /* changed words inside a removed line */
 }
 
 .dark {
@@ -20,6 +22,8 @@
   --diff-removed: #2d1517;
   --diff-added-mark: #3fb950;
   --diff-removed-mark: #f85149;
+  --diff-added-strong: #1d572a;
+  --diff-removed-strong: #7e2d2b;
 }
 
 /*
@@ -33,6 +37,8 @@
   --diff-removed: #fce8e8;
   --diff-added-mark: #116329;
   --diff-removed-mark: #b31d28;
+  --diff-added-strong: #abf2bc;
+  --diff-removed-strong: #ffc1c0;
 }
 
 /*
@@ -55,11 +61,212 @@
   --explain-differ-mark: #fcd34d;
 }
 
+/*
+ * The logo: an old (red) and a new (green) rounded square that overlap; the
+ * shared part takes the text colour. Both pieces are above 3:1 on the page
+ * background in their mode.
+ */
+:root {
+  --logo-removed: #e0434a;
+  --logo-added: #22904a;
+}
+
+.dark {
+  --logo-removed: #f4585d;
+  --logo-added: #33a957;
+}
+
 /* One type scale (sm, base, 2xl) and one spacing scale (2, 4, 6, 10) are used
    across app/, viewer/ and explain/. */
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/*
+ * One corner radius per kind of thing:
+ * - controls (buttons, tabs, chips, toggles, the slider): fully round
+ * - panels and cards (drop zones, the text box, toolbars, notices, counters): 2xl
+ * - small tiles inside a panel (the furthest-x cells): lg
+ * - shaded marks in text, the focused change, and document pages: 4px (sm)
+ */
+:root {
+  --paper-radius: var(--radius-sm);
+  /* A thin edge and a soft drop, so a white page sits on either background. */
+  --paper-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 6px 16px -6px rgb(0 0 0 / 0.18);
+  /* A hover a little darker than HeroUI's own 4%, so it is easy to see. */
+  --default-hover: color-mix(
+    in oklab,
+    var(--default) 90%,
+    var(--default-foreground) 10%
+  );
+}
+
+@layer components {
+  /* A panel: the card every view and list sits in. */
+  .panel {
+    border-radius: var(--radius-2xl);
+    border: 1px solid var(--separator);
+    background-color: var(--surface);
+  }
+
+  /*
+   * A round toggle used for the header tabs and the Explain sources. Selected
+   * with aria-selected or aria-pressed; pill--filled gives the unselected
+   * state a background, for chips that sit on the page rather than a bar.
+   */
+  .pill {
+    display: inline-flex;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--spacing) * 2);
+    border-radius: 9999px;
+    padding-inline: calc(var(--spacing) * 4);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+    color: var(--muted);
+    cursor: var(--cursor-interactive);
+    user-select: none;
+    outline: none;
+    transition:
+      background-color 150ms var(--ease-out),
+      color 150ms var(--ease-out),
+      transform 150ms var(--ease-out),
+      box-shadow 150ms var(--ease-out);
+  }
+  .pill--filled {
+    background-color: var(--default);
+    color: var(--default-foreground);
+  }
+  .pill[aria-selected="true"],
+  .pill[aria-pressed="true"] {
+    background-color: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  @media (hover: hover) {
+    .pill:hover:not(:disabled) {
+      background-color: var(--default);
+      color: var(--foreground);
+    }
+    .pill--filled:hover:not(:disabled) {
+      background-color: var(--default-hover);
+    }
+    .pill[aria-selected="true"]:hover,
+    .pill[aria-pressed="true"]:hover {
+      background-color: var(--accent-soft-hover);
+      color: var(--accent-soft-foreground);
+    }
+  }
+  .pill:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .pill:focus-visible {
+    @apply focus-ring;
+  }
+  .pill:disabled {
+    opacity: var(--disabled-opacity);
+    cursor: var(--cursor-disabled);
+  }
+
+  /* The Explain step slider: a round track filled up to the thumb. */
+  .range {
+    --range-fill: 0%;
+    --range-track: var(--default);
+    appearance: none;
+    /* Tall enough to grab on a touch screen; the track stays thin. */
+    height: 2rem;
+    background: transparent;
+    cursor: var(--cursor-interactive);
+    outline: none;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      var(--accent) var(--range-fill),
+      var(--range-track) var(--range-fill)
+    );
+    transition: background-color 150ms var(--ease-out);
+  }
+  .range::-moz-range-track {
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--range-track);
+  }
+  .range::-moz-range-progress {
+    height: 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--accent);
+  }
+  .range::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: -0.375rem;
+    border: 0;
+    border-radius: 9999px;
+    background-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface);
+    transition:
+      transform 150ms var(--ease-out),
+      box-shadow 150ms var(--ease-out);
+  }
+  .range::-moz-range-thumb {
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 0;
+    border-radius: 9999px;
+    background-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--surface);
+    transition:
+      transform 150ms var(--ease-out),
+      box-shadow 150ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .range:hover {
+      --range-track: var(--default-hover);
+    }
+    .range:hover::-webkit-slider-thumb {
+      transform: scale(1.15);
+    }
+    .range:hover::-moz-range-thumb {
+      transform: scale(1.15);
+    }
+  }
+  .range:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--focus);
+  }
+  .range:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--focus);
+  }
+}
+
+/*
+ * HeroUI turns pointer events off on a disabled button, which also hides the
+ * not-allowed cursor. Turn them back on (the button is still disabled, so a
+ * click does nothing) and keep its look the same under the pointer.
+ */
+.button:disabled,
+.button[aria-disabled="true"],
+.toggle-button:disabled {
+  pointer-events: auto;
+}
+.button:disabled:hover,
+.button[aria-disabled="true"]:hover {
+  background-color: var(--button-bg);
+}
+.button:disabled:active,
+.button[aria-disabled="true"]:active {
+  transform: none;
 }
 
 /* Word view: shading set by viewer/docxInline.ts. Rows shade their cells, so
@@ -73,6 +280,27 @@ tr.diff-removed > td {
   background-color: var(--diff-removed) !important;
 }
 
+/*
+ * Word view pages: docx-preview draws them on a grey band with heavy shadows.
+ * Drop the band and use the same paper look as the PDF view. The wrapper is a
+ * plain block, because centring with flex cuts off the left of a page that is
+ * wider than the screen; auto margins centre a page only when it fits, and
+ * the view scrolls sideways inside its own box when it does not.
+ */
+.docx-diff .docx-wrapper {
+  display: block;
+  padding: 0;
+  background: transparent;
+}
+.docx-diff .docx-wrapper > section.docx {
+  margin: 0 auto 1rem;
+  border-radius: var(--paper-radius);
+  box-shadow: var(--paper-shadow);
+}
+.docx-diff .docx-wrapper > section.docx:last-of-type {
+  margin-bottom: 0;
+}
+
 /* Word view gutter: one sign per shaded paragraph or row. */
 .docx-gutter-sign {
   position: absolute;
@@ -84,12 +312,27 @@ tr.diff-removed > td {
   font-family: var(--font-mono);
 }
 
+/*
+ * A sign is never taller than its line. On a page shrunk to fit a phone, two
+ * changed lines next to each other are only a few pixels tall, and full-size
+ * signs would run into each other.
+ */
+.docx-gutter-sign,
+.pdf-gutter-sign {
+  container-type: size;
+}
+.docx-gutter-sign > *,
+.pdf-gutter-sign > * {
+  font-size: min(1em, 100cqh);
+  line-height: 1;
+}
+
 /* The change that next/previous just moved to. */
 .change-focus {
   outline: 2px solid var(--accent);
   outline-offset: -2px; /* inside the row, so a clipped container cannot cut it off */
-  border-radius: 2px;
-  transition: outline-color 0.2s;
+  border-radius: var(--paper-radius);
+  transition: outline-color 0.15s;
 }
 
 /* PDF view: a drawn page and the shading laid over it. The page stays white;
@@ -99,7 +342,8 @@ tr.diff-removed > td {
   position: relative;
   overflow: hidden;
   background: white;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+  border-radius: var(--paper-radius);
+  box-shadow: var(--paper-shadow);
 }
 .pdf-page > canvas {
   display: block;

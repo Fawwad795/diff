@@ -85,6 +85,14 @@ describe("myersDiff", () => {
     expect(() => myersDiff(a, b)).toThrow(DiffTooLargeError);
   });
 
+  it("takes a lower cap when one is given", () => {
+    const a = ["a", "b", "c"];
+    const b = ["x", "y", "z"];
+
+    expect(() => myersDiff(a, b, 5)).toThrow(DiffTooLargeError);
+    expect(editCount(myersDiff(a, b, 6))).toBe(6);
+  });
+
   it("still answers when the edit count is exactly at the cap", () => {
     const a = Array.from({ length: 2500 }, (_, i) => `old ${i}`);
     const b = Array.from({ length: 2500 }, (_, i) => `new ${i}`);

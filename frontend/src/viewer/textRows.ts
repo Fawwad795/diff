@@ -1,8 +1,10 @@
 // Turns the ops of a text diff into the rows the text view draws. Kept apart
 // from the component so it can be tested without React.
 
-import type { Op } from "@diff/engine";
+import type { Op, Range } from "@diff/engine";
 import type { TextUnit } from "@/adapters/text";
+
+import { pairChangedLines, wordDiff } from "@diff/engine";
 
 export type RowKind = "equal" | "added" | "removed";
 
@@ -22,6 +24,12 @@ export interface TextRow {
    * line, red above green, is one block. This row carries `data-change`.
    */
   startsRun: boolean;
+  /**
+   * The words that changed, as character ranges of `text`. Only on a removed
+   * row and the added row that replaced it, and only when some words changed
+   * and some stayed.
+   */
+  marks?: Range[];
 }
 
 /** One row per op, in document order. Unchanged rows show the new file's text. */
@@ -30,6 +38,17 @@ export function buildRows(
   newUnits: TextUnit[],
   ops: readonly Op[],
 ): TextRow[] {
+  // The changed words of each paired line, by its index in the old or new file.
+  const oldMarks = new Map<number, Range[]>();
+  const newMarks = new Map<number, Range[]>();
+
+  for (const { a, b } of pairChangedLines(ops)) {
+    const words = wordDiff(oldUnits[a].text, newUnits[b].text);
+
+    if (words.old.length > 0) oldMarks.set(a, words.old);
+    if (words.new.length > 0) newMarks.set(b, words.new);
+  }
+
   let inRun = false;
 
   return ops.map((op, id) => {
@@ -59,6 +78,7 @@ export function buildRows(
         text: unit.text,
         oldLine: unit.anchor.line,
         startsRun,
+        marks: oldMarks.get(op.a),
       };
     }
 
@@ -70,8 +90,32 @@ export function buildRows(
       text: unit.text,
       newLine: unit.anchor.line,
       startsRun,
+      marks: newMarks.get(op.b),
     };
   });
+}
+
+/** A piece of a row's text. `marked` pieces are the words that changed. */
+export interface TextPiece {
+  text: string;
+  marked: boolean;
+}
+
+/** Cuts `text` at the edges of `marks`, which are in order and do not overlap. */
+export function splitByMarks(text: string, marks: Range[] = []): TextPiece[] {
+  const pieces: TextPiece[] = [];
+  let at = 0;
+
+  for (const { start, end } of marks) {
+    if (start > at) pieces.push({ text: text.slice(at, start), marked: false });
+    pieces.push({ text: text.slice(start, end), marked: true });
+    at = end;
+  }
+  if (at < text.length || pieces.length === 0) {
+    pieces.push({ text: text.slice(at), marked: false });
+  }
+
+  return pieces;
 }
 
 /** Rows that are shown, or a run of unchanged rows folded behind a button. */

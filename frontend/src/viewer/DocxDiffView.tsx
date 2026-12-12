@@ -8,6 +8,7 @@ import { Gutter } from "./Gutter";
 
 import { extractUnits, loadDocx } from "@/adapters/docx";
 import { ErrorMessage } from "@/app/ErrorMessage";
+import { Loading, NoChanges } from "@/app/Status";
 
 export interface DocxDiffViewProps {
   oldFile: File;
@@ -97,6 +98,40 @@ export function DocxDiffView({
     };
   }, [oldFile, newFile]);
 
+  // Word pages keep their printed width, which is wider than a phone or a
+  // narrow window. Shrink them to fit the box, as PDF pages are, so nothing is
+  // cut off at the right. Runs before the signs are measured.
+  useLayoutEffect(() => {
+    const root = shown.current;
+
+    if (status.kind !== "ready" || !root) return;
+    const fit = () => {
+      const wrapper = root.querySelector<HTMLElement>(".docx-wrapper");
+
+      if (!wrapper) return;
+      wrapper.style.zoom = "";
+      const pages = wrapper.querySelectorAll<HTMLElement>("section.docx");
+      const widest = Math.max(
+        0,
+        ...Array.from(pages, (page) => page.getBoundingClientRect().width),
+      );
+      const style = getComputedStyle(root);
+      const room =
+        root.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+
+      if (widest > room && room > 0) {
+        wrapper.style.zoom = String(room / widest);
+      }
+    };
+
+    fit();
+    window.addEventListener("resize", fit);
+
+    return () => window.removeEventListener("resize", fit);
+  }, [status]);
+
   // Place one sign beside each shaded element, measured on screen, and
   // measure again whenever the window or the document changes size.
   useLayoutEffect(() => {
@@ -127,17 +162,9 @@ export function DocxDiffView({
 
   return (
     <div className="flex flex-col gap-4">
-      {status.kind === "loading" && (
-        <p aria-live="polite" className="text-sm text-muted">
-          Reading the Word files…
-        </p>
-      )}
+      {status.kind === "loading" && <Loading>Reading the Word files…</Loading>}
       {status.kind === "error" && <ErrorMessage>{status.message}</ErrorMessage>}
-      {status.kind === "ready" && status.edits === 0 && (
-        <p className="text-sm text-muted" role="status">
-          No changes
-        </p>
-      )}
+      {status.kind === "ready" && status.edits === 0 && <NoChanges />}
 
       <div ref={frame} className="docx-diff relative pl-8">
         <div className="absolute inset-y-0 left-0 w-8">
@@ -151,8 +178,10 @@ export function DocxDiffView({
             </span>
           ))}
         </div>
-        {/* The page stays white in dark mode, so its shading stays light. */}
-        <div ref={shown} className="diff-paper" />
+        {/* The page stays white in dark mode, so its shading stays light.
+            Anything still too wide, such as a very wide table, scrolls
+            sideways inside this box. */}
+        <div ref={shown} className="diff-paper overflow-x-auto p-2" />
       </div>
 
       {/* The old file is drawn here only so that removed parts can be copied. */}
