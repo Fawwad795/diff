@@ -380,7 +380,7 @@ async function run() {
         await page.screenshot({
           path: `${OUT}/${key}.jpg`,
           type: "jpeg",
-          quality: 80,
+          quality: 72,
           fullPage: true,
           clip: { x: 0, y: 0, width, height: Math.min(fullHeight, cap) },
         });
