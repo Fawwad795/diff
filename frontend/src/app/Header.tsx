@@ -1,5 +1,3 @@
-import clsx from "clsx";
-
 import { ThemeSwitch } from "@/components/theme-switch";
 
 export type AppTab = "compare" | "explain";
@@ -17,19 +15,14 @@ interface HeaderProps {
 export function Header({ tab, onTab }: HeaderProps) {
   return (
     <header className="border-b border-separator bg-surface">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-6 px-6">
+      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-4 px-4 sm:gap-6 sm:px-6">
         <span className="text-base font-semibold tracking-tight">Diff</span>
         <div aria-label="Sections" className="flex gap-2" role="tablist">
           {TABS.map(({ id, label }) => (
             <button
               key={id}
               aria-selected={tab === id}
-              className={clsx(
-                "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                tab === id
-                  ? "bg-accent-soft text-accent-soft-foreground"
-                  : "text-muted hover:text-foreground",
-              )}
+              className="pill"
               role="tab"
               type="button"
               onClick={() => onTab(id)}

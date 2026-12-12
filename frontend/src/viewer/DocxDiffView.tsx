@@ -8,6 +8,7 @@ import { Gutter } from "./Gutter";
 
 import { extractUnits, loadDocx } from "@/adapters/docx";
 import { ErrorMessage } from "@/app/ErrorMessage";
+import { Loading, NoChanges } from "@/app/Status";
 
 export interface DocxDiffViewProps {
   oldFile: File;
@@ -127,17 +128,9 @@ export function DocxDiffView({
 
   return (
     <div className="flex flex-col gap-4">
-      {status.kind === "loading" && (
-        <p aria-live="polite" className="text-sm text-muted">
-          Reading the Word files…
-        </p>
-      )}
+      {status.kind === "loading" && <Loading>Reading the Word files…</Loading>}
       {status.kind === "error" && <ErrorMessage>{status.message}</ErrorMessage>}
-      {status.kind === "ready" && status.edits === 0 && (
-        <p className="text-sm text-muted" role="status">
-          No changes
-        </p>
-      )}
+      {status.kind === "ready" && status.edits === 0 && <NoChanges />}
 
       <div ref={frame} className="docx-diff relative pl-8">
         <div className="absolute inset-y-0 left-0 w-8">
@@ -151,8 +144,9 @@ export function DocxDiffView({
             </span>
           ))}
         </div>
-        {/* The page stays white in dark mode, so its shading stays light. */}
-        <div ref={shown} className="diff-paper" />
+        {/* The page stays white in dark mode, so its shading stays light. A
+            page wider than the screen scrolls sideways inside this box. */}
+        <div ref={shown} className="diff-paper overflow-x-auto p-2" />
       </div>
 
       {/* The old file is drawn here only so that removed parts can be copied. */}

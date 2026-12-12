@@ -5,13 +5,22 @@ import type { ChosenFiles } from "@/app/UploadPanel";
 import type { SourceLines } from "./sourceLines";
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Spinner } from "@heroui/react";
+import { Button } from "@heroui/react";
 import clsx from "clsx";
 import { myersSteps } from "@diff/engine";
 
 import { EditGrid } from "./EditGrid";
 import { caption, MAX_LINES, PRESETS, replay } from "./replay";
 import { loadLines } from "./sourceLines";
+
+import { Loading } from "@/app/Status";
+import { StickyBar } from "@/app/StickyBar";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  PauseIcon,
+  PlayIcon,
+} from "@/components/icons";
 
 const FILES = "files";
 const PLAY_MS = 1000;
@@ -124,7 +133,7 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
   ];
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-6">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">How the comparison works</h1>
         <p className="text-base text-muted">
@@ -145,13 +154,7 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
             <button
               key={id}
               aria-pressed={source === id}
-              className={clsx(
-                "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-                source === id
-                  ? "bg-accent-soft text-accent-soft-foreground"
-                  : "bg-default text-foreground hover:opacity-80",
-                disabled && "cursor-not-allowed opacity-50 hover:opacity-50",
-              )}
+              className="pill pill--filled"
               disabled={disabled}
               type="button"
               onClick={() => choose(id)}
@@ -172,57 +175,71 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
       </div>
 
       {!input ? (
-        <p className="flex items-center gap-2 text-sm text-muted">
-          <Spinner size="sm" /> Reading files…
-        </p>
+        <Loading>Reading files…</Loading>
       ) : (
         <>
           {/* Stays in view while the grid scrolls, like the change summary. */}
-          <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-separator bg-background py-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                isDisabled={count <= 1}
-                size="sm"
-                variant="secondary"
-                onPress={() => step(-1)}
-              >
-                ← Back
-              </Button>
-              <Button size="sm" variant="primary" onPress={togglePlay}>
-                {playing ? "Pause" : "Play"}
-              </Button>
-              <Button
-                isDisabled={count >= total}
-                size="sm"
-                variant="secondary"
-                onPress={() => step(1)}
-              >
-                Next →
-              </Button>
-              <input
-                aria-label="Step"
-                className="min-w-40 flex-1"
-                max={total}
-                min={1}
-                style={{ accentColor: "var(--accent)" }}
-                type="range"
-                value={count}
-                onChange={(event) => {
-                  setPlaying(false);
-                  setCount(Number(event.target.value));
-                }}
-              />
-              <span className="text-sm text-muted tabular-nums">
-                Step {count} of {total}
-              </span>
+          <StickyBar>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="flex items-center gap-2">
+                <Button
+                  isDisabled={count <= 1}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => step(-1)}
+                >
+                  <ArrowLeftIcon />
+                  Back
+                </Button>
+                <Button
+                  className="min-w-20"
+                  size="sm"
+                  variant="primary"
+                  onPress={togglePlay}
+                >
+                  {playing ? <PauseIcon /> : <PlayIcon />}
+                  {playing ? "Pause" : "Play"}
+                </Button>
+                <Button
+                  isDisabled={count >= total}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => step(1)}
+                >
+                  Next
+                  <ArrowRightIcon />
+                </Button>
+              </div>
+              <div className="flex min-w-40 flex-1 items-center gap-4">
+                <input
+                  aria-label="Step"
+                  className="range min-w-0 flex-1"
+                  max={total}
+                  min={1}
+                  style={
+                    {
+                      "--range-fill": `${total > 1 ? ((count - 1) / (total - 1)) * 100 : 100}%`,
+                    } as React.CSSProperties
+                  }
+                  type="range"
+                  value={count}
+                  onChange={(event) => {
+                    setPlaying(false);
+                    setCount(Number(event.target.value));
+                  }}
+                />
+                <span className="whitespace-nowrap text-sm text-muted tabular-nums">
+                  Step {count} of {total}
+                </span>
+              </div>
             </div>
             <p
               aria-live="polite"
-              className="flex min-h-14 items-center rounded-xl bg-surface-secondary px-4 py-2 text-base"
+              className="flex min-h-10 items-center border-t border-separator pt-2 text-base"
             >
               {caption(steps[count - 1], input.a, input.b)}
             </p>
-          </div>
+          </StickyBar>
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,auto)_minmax(20rem,1fr)]">
             <div className="flex flex-col gap-2">
@@ -273,7 +290,7 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
 
 function Counter(props: { label: string; value: string; note?: string }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-separator p-4">
+    <div className="panel flex flex-col gap-2 p-4">
       <dt className="text-sm text-muted">{props.label}</dt>
       <dd className="text-2xl font-semibold tabular-nums">
         {props.value}
@@ -299,18 +316,20 @@ function Frontier(props: {
         <p className="text-sm text-muted">Nothing saved yet.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="border-collapse font-mono text-sm tabular-nums">
+          <table className="border-separate border-spacing-1 font-mono text-sm tabular-nums">
             <tbody>
               <tr>
-                <th className="pr-4 text-left font-sans font-normal text-muted">
+                <th className="whitespace-nowrap pr-4 text-left font-sans font-normal text-muted">
                   Diagonal k
                 </th>
                 {props.frontier.map(({ k }) => (
                   <td
                     key={k}
                     className={clsx(
-                      "border border-separator px-2 py-2 text-center text-muted",
-                      k === props.current && "bg-accent-soft",
+                      "min-w-10 rounded-lg px-2 py-2 text-center",
+                      k === props.current
+                        ? "bg-accent-soft text-accent-soft-foreground"
+                        : "bg-surface-secondary text-muted",
                     )}
                   >
                     {k}
@@ -318,16 +337,17 @@ function Frontier(props: {
                 ))}
               </tr>
               <tr>
-                <th className="pr-4 text-left font-sans font-normal text-muted">
+                <th className="whitespace-nowrap pr-4 text-left font-sans font-normal text-muted">
                   Furthest x
                 </th>
                 {props.frontier.map(({ k, x }) => (
                   <td
                     key={k}
                     className={clsx(
-                      "border border-separator px-2 py-2 text-center font-semibold",
-                      k === props.current &&
-                        "bg-accent-soft text-accent-soft-foreground",
+                      "min-w-10 rounded-lg px-2 py-2 text-center font-semibold",
+                      k === props.current
+                        ? "bg-accent-soft text-accent-soft-foreground"
+                        : "bg-surface-secondary",
                     )}
                   >
                     {x}
@@ -357,7 +377,7 @@ function Edits(props: {
         Result: {edits} {edits === 1 ? "edit" : "edits"}, found with{" "}
         {picture.comparisons} comparisons out of {a.length * b.length} cells
       </h2>
-      <ol className="flex flex-col font-mono text-sm">
+      <ol className="panel flex flex-col overflow-hidden py-2 font-mono text-sm leading-6">
         {(picture.ops ?? []).map((op, index) => {
           const sign =
             op.kind === "equal" ? " " : op.kind === "delete" ? "-" : "+";
@@ -367,16 +387,11 @@ function Edits(props: {
             <li
               key={index}
               className={clsx(
-                "flex gap-2 px-2 py-px",
+                "flex gap-2 px-4",
                 op.kind === "equal" && "text-muted",
+                op.kind === "insert" && "bg-[var(--diff-added)]",
+                op.kind === "delete" && "bg-[var(--diff-removed)]",
               )}
-              style={
-                op.kind === "equal"
-                  ? undefined
-                  : {
-                      background: `var(--diff-${op.kind === "insert" ? "added" : "removed"})`,
-                    }
-              }
             >
               <span
                 aria-label={
@@ -386,14 +401,11 @@ function Edits(props: {
                       ? "deleted"
                       : "inserted"
                 }
-                className="w-4 shrink-0 text-center font-semibold"
-                style={
-                  op.kind === "equal"
-                    ? undefined
-                    : {
-                        color: `var(--diff-${op.kind === "insert" ? "added" : "removed"}-mark)`,
-                      }
-                }
+                className={clsx(
+                  "w-4 shrink-0 text-center font-semibold",
+                  op.kind === "insert" && "text-[var(--diff-added-mark)]",
+                  op.kind === "delete" && "text-[var(--diff-removed-mark)]",
+                )}
               >
                 {sign}
               </span>
@@ -414,9 +426,9 @@ function Lines(props: { title: string; items: string[] }) {
       {props.items.length === 0 ? (
         <p className="text-sm text-muted">This file has no lines.</p>
       ) : (
-        <ol className="flex flex-col font-mono text-sm">
+        <ol className="panel flex flex-col py-2 font-mono text-sm leading-6">
           {props.items.map((item, index) => (
-            <li key={index} className="flex gap-2">
+            <li key={index} className="flex min-w-0 gap-4 px-4">
               <span className="w-6 shrink-0 text-right text-muted">
                 {index + 1}
               </span>

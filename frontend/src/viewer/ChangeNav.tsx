@@ -10,6 +10,8 @@ import {
   previousIndex,
 } from "./navigation";
 
+import { ArrowDownIcon, ArrowUpIcon } from "@/components/icons";
+
 const FOCUS_CLASS = "change-focus";
 const FOCUS_MS = 1000;
 
@@ -139,7 +141,9 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
           variant="tertiary"
           onPress={previous}
         >
-          ↑ <Kbd>k</Kbd>
+          <ArrowUpIcon />
+          {/* The keys only help with a keyboard, so phones do not show them. */}
+          <Kbd className="hidden sm:inline-flex">k</Kbd>
         </Button>
         <Button
           aria-label="Next change (j)"
@@ -148,7 +152,8 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
           variant="tertiary"
           onPress={next}
         >
-          ↓ <Kbd>j</Kbd>
+          <ArrowDownIcon />
+          <Kbd className="hidden sm:inline-flex">j</Kbd>
         </Button>
       </div>
     </div>
