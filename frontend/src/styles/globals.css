@@ -312,6 +312,21 @@ tr.diff-removed > td {
   font-family: var(--font-mono);
 }
 
+/*
+ * A sign is never taller than its line. On a page shrunk to fit a phone, two
+ * changed lines next to each other are only a few pixels tall, and full-size
+ * signs would run into each other.
+ */
+.docx-gutter-sign,
+.pdf-gutter-sign {
+  container-type: size;
+}
+.docx-gutter-sign > *,
+.pdf-gutter-sign > * {
+  font-size: min(1em, 100cqh);
+  line-height: 1;
+}
+
 /* The change that next/previous just moved to. */
 .change-focus {
   outline: 2px solid var(--accent);
