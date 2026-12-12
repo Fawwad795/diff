@@ -167,6 +167,35 @@ const SCENARIOS = {
     await page.locator("body").click({ position: { x: 2, y: 300 } });
     await page.waitForTimeout(300);
   },
+  "no-changes": async (page) => {
+    const inputs = page.locator('input[type="file"]');
+
+    await inputs.nth(0).setInputFiles(`${SAMPLES}/datesheet-old.txt`);
+    await inputs.nth(1).setInputFiles(`${SAMPLES}/datesheet-old.txt`);
+    await page.getByRole("button", { name: "Compare", exact: true }).click();
+    await page.getByText("No changes found").waitFor({ timeout: 30000 });
+    await page.waitForTimeout(400);
+  },
+  "no-changes-pdf": async (page) => {
+    const inputs = page.locator('input[type="file"]');
+
+    await inputs.nth(0).setInputFiles(`${SAMPLES}/outline-new.pdf`);
+    await inputs.nth(1).setInputFiles(`${SAMPLES}/outline-new.pdf`);
+    await page.getByRole("button", { name: "Compare", exact: true }).click();
+    await page.getByText("No changes found").waitFor({ timeout: 30000 });
+    await waitPdf(page);
+  },
+  // Holds the sample files back so the "Reading files" notice stays up.
+  loading: async (page) => {
+    await page.route(/\/samples\//, async (route) => {
+      await new Promise((r) => setTimeout(r, 8000));
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Try a sample" }).click();
+    await page.getByRole("menuitem", { name: "Date sheet (PDF)" }).click();
+    await page.getByText("Reading files").waitFor({ timeout: 5000 });
+    await page.waitForTimeout(300);
+  },
   // The tab icons the page links to, drawn large and small on the page's
   // background, with whether each one loads.
   icons: async (page) => {
