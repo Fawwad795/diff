@@ -241,7 +241,9 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
             </p>
           </StickyBar>
 
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,auto)_minmax(20rem,1fr)]">
+          {/* Two equal columns, so the counters and the diagonals have room
+              next to a large grid. The grid shrinks to fit its half. */}
+          <div className="grid items-start gap-6 lg:grid-cols-2">
             <div className="flex flex-col gap-2">
               <EditGrid
                 aLabels={gridLabels(input.a)}
@@ -252,7 +254,7 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
             </div>
 
             <div className="flex min-w-0 flex-col gap-6">
-              <dl className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-4">
+              <dl className="panel flex flex-col divide-y divide-separator">
                 <Counter
                   label="Round"
                   value={picture.d === null ? "–" : String(picture.d)}
@@ -288,18 +290,15 @@ export function ExplainTab({ chosen }: ExplainTabProps) {
   );
 }
 
+/** One row of the counters: the name on the left, the number on the right. */
 function Counter(props: { label: string; value: string; note?: string }) {
   return (
-    <div className="panel flex flex-col gap-2 p-4">
-      <dt className="text-sm text-muted">{props.label}</dt>
-      <dd className="text-2xl font-semibold tabular-nums">
-        {props.value}
-        {props.note && (
-          <span className="ml-2 text-sm font-normal text-muted">
-            {props.note}
-          </span>
-        )}
-      </dd>
+    <div className="flex items-baseline justify-between gap-4 px-4 py-2">
+      <dt className="text-sm text-muted">
+        {props.label}
+        {props.note && <span className="tabular-nums"> ({props.note})</span>}
+      </dt>
+      <dd className="text-2xl font-semibold tabular-nums">{props.value}</dd>
     </div>
   );
 }
@@ -326,7 +325,7 @@ function Frontier(props: {
                   <td
                     key={k}
                     className={clsx(
-                      "min-w-10 rounded-lg px-2 py-2 text-center",
+                      "min-w-9 rounded-lg px-1 py-2 text-center",
                       k === props.current
                         ? "bg-accent-soft text-accent-soft-foreground"
                         : "bg-surface-secondary text-muted",
@@ -344,7 +343,7 @@ function Frontier(props: {
                   <td
                     key={k}
                     className={clsx(
-                      "min-w-10 rounded-lg px-2 py-2 text-center font-semibold",
+                      "min-w-9 rounded-lg px-1 py-2 text-center font-semibold",
                       k === props.current
                         ? "bg-accent-soft text-accent-soft-foreground"
                         : "bg-surface-secondary",

@@ -46,7 +46,14 @@ async function openSample(page, label) {
 async function waitPdf(page) {
   await page
     .waitForFunction(
-      () => document.querySelectorAll(".pdf-page canvas").length > 0,
+      () => {
+        // A canvas is 300 wide until its page has been copied onto it.
+        const shown = [...document.querySelectorAll(".pdf-page canvas")].filter(
+          (c) => c.getBoundingClientRect().top < window.innerHeight,
+        );
+
+        return shown.length > 0 && shown.every((c) => c.width !== 300);
+      },
       null,
       { timeout: 30000 },
     )
@@ -282,11 +289,14 @@ async function hoverAudit(page) {
 
 /** Tabs through the page and records whether each stop shows a focus ring. */
 async function focusAudit(page, name) {
-  await page.mouse.move(1, 1);
   await page.evaluate(() => {
     document.activeElement?.blur?.();
     window.scrollTo(0, 0);
   });
+  // Clicking an empty spot in the header moves the place Tab starts from to
+  // the top of the page.
+  await page.mouse.click(1, 1);
+  await page.mouse.move(1, 1);
   const stops = [];
   const clips = [];
 

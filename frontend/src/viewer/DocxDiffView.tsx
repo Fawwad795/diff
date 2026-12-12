@@ -98,6 +98,40 @@ export function DocxDiffView({
     };
   }, [oldFile, newFile]);
 
+  // Word pages keep their printed width, which is wider than a phone or a
+  // narrow window. Shrink them to fit the box, as PDF pages are, so nothing is
+  // cut off at the right. Runs before the signs are measured.
+  useLayoutEffect(() => {
+    const root = shown.current;
+
+    if (status.kind !== "ready" || !root) return;
+    const fit = () => {
+      const wrapper = root.querySelector<HTMLElement>(".docx-wrapper");
+
+      if (!wrapper) return;
+      wrapper.style.zoom = "";
+      const pages = wrapper.querySelectorAll<HTMLElement>("section.docx");
+      const widest = Math.max(
+        0,
+        ...Array.from(pages, (page) => page.getBoundingClientRect().width),
+      );
+      const style = getComputedStyle(root);
+      const room =
+        root.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+
+      if (widest > room && room > 0) {
+        wrapper.style.zoom = String(room / widest);
+      }
+    };
+
+    fit();
+    window.addEventListener("resize", fit);
+
+    return () => window.removeEventListener("resize", fit);
+  }, [status]);
+
   // Place one sign beside each shaded element, measured on screen, and
   // measure again whenever the window or the document changes size.
   useLayoutEffect(() => {
@@ -144,8 +178,9 @@ export function DocxDiffView({
             </span>
           ))}
         </div>
-        {/* The page stays white in dark mode, so its shading stays light. A
-            page wider than the screen scrolls sideways inside this box. */}
+        {/* The page stays white in dark mode, so its shading stays light.
+            Anything still too wide, such as a very wide table, scrolls
+            sideways inside this box. */}
         <div ref={shown} className="diff-paper overflow-x-auto p-2" />
       </div>
 

@@ -162,7 +162,8 @@ body {
     --range-fill: 0%;
     --range-track: var(--default);
     appearance: none;
-    height: 1.5rem;
+    /* Tall enough to grab on a touch screen; the track stays thin. */
+    height: 2rem;
     background: transparent;
     cursor: var(--cursor-interactive);
     outline: none;
