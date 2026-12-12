@@ -10,12 +10,43 @@ const OUT = resolve(process.env.OUT ?? "shots");
 const SAMPLES = resolve(process.env.SAMPLES ?? "frontend/public/samples");
 const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null;
 
-const SIZES = [
-  [390, 844],
-  [768, 1024],
-  [1366, 768],
-  [1920, 1080],
-];
+const SIZES = process.env.SIZES
+  ? process.env.SIZES.split(",").map((s) => s.split("x").map(Number))
+  : [
+      [390, 844],
+      [768, 1024],
+      [1366, 768],
+      [1920, 1080],
+    ];
+
+/** What the PDF canvases hold: size, place and how many pixels are not white. */
+function canvasStats() {
+  return [...document.querySelectorAll(".pdf-page canvas")]
+    .slice(0, 4)
+    .map((c) => {
+      let inked = -1;
+
+      try {
+        const data = c
+          .getContext("2d")
+          .getImageData(0, 0, c.width, c.height).data;
+
+        inked = 0;
+        for (let i = 0; i < data.length; i += 4 * 13) {
+          if (data[i + 3] > 0 && data[i] < 200) inked++;
+        }
+      } catch (e) {
+        inked = String(e).slice(0, 80);
+      }
+
+      return {
+        w: c.width,
+        h: c.height,
+        top: Math.round(c.getBoundingClientRect().top),
+        inked,
+      };
+    });
+}
 const THEMES = ["light", "dark"];
 
 mkdirSync(OUT, { recursive: true });
@@ -371,16 +402,28 @@ async function run() {
       if (ONLY && !ONLY.includes(name)) continue;
       const page = await context.newPage();
       const errors = [];
+      const logs = [];
 
       page.on("pageerror", (e) => errors.push(String(e).slice(0, 300)));
       page.on("console", (m) => {
+        logs.push(`${m.type()}: ${m.text().slice(0, 200)}`);
         if (m.type() === "error") errors.push(m.text().slice(0, 300));
       });
       const key = `${theme}-${width}-${name}`;
 
       try {
         await page.goto(BASE, { waitUntil: "networkidle" });
+        const started = Date.now();
+
         await act(page);
+        let pdf;
+
+        if (process.env.PDFDEBUG && name.startsWith("pdf")) {
+          pdf = { actMs: Date.now() - started, before: await page.evaluate(canvasStats) };
+          await page.waitForTimeout(6000);
+          pdf.after6s = await page.evaluate(canvasStats);
+          pdf.dpr = await page.evaluate(() => window.devicePixelRatio);
+        }
         const checks = await page.evaluate(pageChecks, INTERACTIVE);
         const fullHeight = await page.evaluate(
           () => document.documentElement.scrollHeight,
@@ -394,7 +437,11 @@ async function run() {
           fullPage: true,
           clip: { x: 0, y: 0, width, height: Math.min(fullHeight, cap) },
         });
-        report[key] = { ...checks, errors };
+        report[key] = { ...checks, errors, ...(pdf ? { pdf } : {}) };
+        if (pdf) {
+          report[key].afterShot = await page.evaluate(canvasStats);
+          report[key].log = logs.slice(0, 30);
+        }
 
         if (width === 1366 && name !== "samples-menu") {
           report[key].hover = await hoverAudit(page);

@@ -26,6 +26,10 @@ jobs:
           cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.56.1
 
       - name: Take the screenshots
+        env:
+          ONLY: pdf-inline,pdf-sbs
+          SIZES: 1366x768,1366x1024,1920x768,1920x1080,768x1024
+          PDFDEBUG: "1"
         run: |
           (npm run preview -w frontend -- --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
           OUT=$PWD/shots SAMPLES=$PWD/frontend/public/samples CHROME=$(which google-chrome) node /tmp/pw/screens.mjs
