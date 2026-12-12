@@ -16,6 +16,7 @@ import { PdfSideBySide } from "./PdfSideBySide";
 
 import { loadPdf, NoTextError, type PdfUnit } from "@/adapters/pdf";
 import { ErrorMessage } from "@/app/ErrorMessage";
+import { Loading, NoChanges } from "@/app/Status";
 
 export interface PdfDiffViewProps {
   oldFile: File;
@@ -147,11 +148,7 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
 
   return (
     <div ref={frame} className="flex flex-col gap-4">
-      {state.status === "loading" && (
-        <p aria-live="polite" className="text-sm text-muted">
-          Reading the PDF files…
-        </p>
-      )}
+      {state.status === "loading" && <Loading>Reading the PDF files…</Loading>}
       {state.status === "error" && <ErrorMessage>{state.message}</ErrorMessage>}
       {done && (
         <ToggleButtonGroup
@@ -170,11 +167,7 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
           <ToggleButton id="side-by-side">Side by side</ToggleButton>
         </ToggleButtonGroup>
       )}
-      {done && done.ops.every((op) => op.kind === "equal") && (
-        <p className="text-sm text-muted" role="status">
-          No changes
-        </p>
-      )}
+      {done && done.ops.every((op) => op.kind === "equal") && <NoChanges />}
       {done && mode === "inline" && width > 0 && (
         <InlinePages
           newPdf={done.new}

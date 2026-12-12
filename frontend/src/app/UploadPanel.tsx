@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Button, Dropdown, Label, Spinner } from "@heroui/react";
+import { Button, Dropdown, Label } from "@heroui/react";
 
 import { DropZone } from "./DropZone";
 import { ErrorMessage } from "./ErrorMessage";
 import { checkPair, FileKind } from "./fileKind";
 import { loadSample, SAMPLES } from "./samples";
+import { Loading } from "./Status";
+
+import { SwapIcon } from "@/components/icons";
 
 export interface ChosenFiles {
   oldFile: File;
@@ -53,7 +56,7 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
   };
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-10 sm:px-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-semibold">Compare two versions</h1>
         <p className="text-base text-muted">
@@ -75,7 +78,8 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
           variant="tertiary"
           onPress={swap}
         >
-          ⇄ Swap
+          <SwapIcon className="rotate-90 md:rotate-0" />
+          Swap
         </Button>
         <DropZone
           file={newFile}
@@ -123,14 +127,7 @@ export function UploadPanel({ onCompare }: UploadPanelProps) {
           </Dropdown.Popover>
         </Dropdown>
 
-        {loadingSample && (
-          <span
-            aria-live="polite"
-            className="flex items-center gap-2 text-sm text-muted"
-          >
-            <Spinner size="sm" /> Reading files…
-          </span>
-        )}
+        {loadingSample && <Loading>Reading files…</Loading>}
       </div>
     </section>
   );

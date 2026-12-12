@@ -50,10 +50,10 @@ export function EditGrid({ aLabels, bLabels, picture }: EditGridProps) {
       style={{ maxWidth: width }}
       viewBox={`0 0 ${width} ${height}`}
     >
-      <text className="fill-muted text-[11px]" x={LEFT} y={12}>
+      <text className="fill-muted text-sm" x={LEFT} y={14}>
         old →
       </text>
-      <text className="fill-muted text-[11px]" x={4} y={TOP - 8}>
+      <text className="fill-muted text-sm" x={2} y={TOP - 10}>
         new ↓
       </text>
 

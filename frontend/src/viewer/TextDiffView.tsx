@@ -9,6 +9,8 @@ import { buildRows, collapseRows, splitByMarks, TextRow } from "./textRows";
 
 import { loadText } from "@/adapters/text";
 import { ErrorMessage } from "@/app/ErrorMessage";
+import { Loading, NoChanges } from "@/app/Status";
+import { UnfoldIcon } from "@/components/icons";
 
 export interface TextDiffViewProps {
   oldFile: File;
@@ -78,7 +80,7 @@ export function TextDiffView({
   }, [oldFile, newFile]);
 
   if (state.status === "loading") {
-    return <p className="text-sm text-muted">Comparing…</p>;
+    return <Loading>Comparing the files…</Loading>;
   }
   if (state.status === "error") {
     return <ErrorMessage>{state.message}</ErrorMessage>;
@@ -92,9 +94,9 @@ export function TextDiffView({
   ).length;
 
   return (
-    <div className="flex flex-col gap-2">
-      {unchanged && <p className="text-sm text-muted">No changes</p>}
-      <div className="overflow-hidden rounded-2xl border border-default py-2 font-mono text-sm leading-6">
+    <div className="flex flex-col gap-4">
+      {unchanged && <NoChanges />}
+      <div className="panel overflow-hidden py-2 font-mono text-sm leading-6">
         {collapseRows(rows).map((segment) => {
           const first = segment.rows[0].id;
 
@@ -104,10 +106,11 @@ export function TextDiffView({
             return (
               <button
                 key={`hidden-${first}`}
-                className="my-2 w-full cursor-pointer border-y border-default px-4 py-2 text-left font-sans text-sm text-muted hover:text-foreground"
+                className="my-2 flex w-full cursor-pointer items-center gap-2 bg-surface-secondary px-4 py-2 text-left font-sans text-sm text-muted outline-none transition-colors duration-150 hover:bg-surface-tertiary hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
                 type="button"
                 onClick={() => setOpened(new Set(opened).add(first))}
               >
+                <UnfoldIcon />
                 Show {count} unchanged {count === 1 ? "line" : "lines"}
               </button>
             );
