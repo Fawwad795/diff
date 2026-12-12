@@ -61,6 +61,21 @@
   --explain-differ-mark: #fcd34d;
 }
 
+/*
+ * The logo: an old (red) and a new (green) rounded square that overlap; the
+ * shared part takes the text colour. Both pieces are above 3:1 on the page
+ * background in their mode.
+ */
+:root {
+  --logo-removed: #e0434a;
+  --logo-added: #22904a;
+}
+
+.dark {
+  --logo-removed: #f4585d;
+  --logo-added: #33a957;
+}
+
 /* One type scale (sm, base, 2xl) and one spacing scale (2, 4, 6, 10) are used
    across app/, viewer/ and explain/. */
 body {

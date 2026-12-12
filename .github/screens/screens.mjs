@@ -167,6 +167,33 @@ const SCENARIOS = {
     await page.locator("body").click({ position: { x: 2, y: 300 } });
     await page.waitForTimeout(300);
   },
+  // The tab icons the page links to, drawn large and small on the page's
+  // background, with whether each one loads.
+  icons: async (page) => {
+    const links = await page.evaluate(() =>
+      [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')].map(
+        (l) => l.href,
+      ),
+    );
+    const status = [];
+
+    for (const href of links) {
+      const res = await page.request.get(href);
+
+      status.push(`${res.status()} ${href}`);
+    }
+    await page.evaluate((hrefs) => {
+      document.body.innerHTML = `<div style="display:flex;flex-direction:column;gap:24px;padding:24px">${hrefs
+        .map(
+          (h) => `<div style="display:flex;align-items:center;gap:24px">
+            <img src="${h}" width="16" height="16"><img src="${h}" width="32" height="32">
+            <img src="${h}" width="128" height="128"><span>${h.split("/").pop()}</span></div>`,
+        )
+        .join("")}</div>`;
+    }, links);
+    await page.waitForTimeout(500);
+    page.iconStatus = status;
+  },
 };
 
 const FOCUS_SCENARIOS = ["upload", "upload-files", "text", "pdf-sbs", "explain"];
@@ -434,16 +461,27 @@ async function run() {
           path: `${OUT}/${key}.jpg`,
           type: "jpeg",
           quality: 72,
-          fullPage: true,
-          clip: { x: 0, y: 0, width, height: Math.min(fullHeight, cap) },
+          // A full-page capture can show drawn PDF canvases as blank, so the
+          // PDF views are taken as one window only.
+          ...(name.startsWith("pdf")
+            ? {}
+            : {
+                fullPage: true,
+                clip: { x: 0, y: 0, width, height: Math.min(fullHeight, cap) },
+              }),
         });
-        report[key] = { ...checks, errors, ...(pdf ? { pdf } : {}) };
+        report[key] = {
+          ...checks,
+          errors,
+          ...(pdf ? { pdf } : {}),
+          ...(page.iconStatus ? { icons: page.iconStatus } : {}),
+        };
         if (pdf) {
           report[key].afterShot = await page.evaluate(canvasStats);
           report[key].log = logs.slice(0, 30);
         }
 
-        if (width === 1366 && name !== "samples-menu") {
+        if (width === 1366 && !["samples-menu", "icons"].includes(name)) {
           report[key].hover = await hoverAudit(page);
         }
         if (
