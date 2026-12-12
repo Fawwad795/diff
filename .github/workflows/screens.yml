@@ -1,0 +1,50 @@
+name: Screens (temporary, for #54)
+
+on:
+  push:
+    branches: [claude/project-thread-ojjkvf]
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Install playwright-core outside the repo
+        run: |
+          mkdir -p /tmp/pw
+          cp .github/screens/screens.mjs /tmp/pw/
+          cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright-core@1.56.1
+
+      - name: Take the screenshots
+        run: |
+          (npm run preview -w frontend -- --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
+          OUT=$PWD/shots SAMPLES=$PWD/frontend/public/samples CHROME=$(which google-chrome) node /tmp/pw/screens.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 3
+
+      - name: Print the report
+        if: always()
+        run: cat shots/report.json || true
+
+      - name: Print the pictures
+        if: always()
+        run: |
+          echo "BEGIN-SHOTS"
+          (cd shots && tar czf - *.jpg *.png 2>/dev/null) | base64 -w 0 | fold -w 16000
+          echo
+          echo "END-SHOTS"
