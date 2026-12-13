@@ -4,26 +4,131 @@
 
 \usepackage[margin=2.2cm]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
 \usepackage{amsmath}
+\usepackage{txfonts}  % Times-style maths, sans serif and typewriter
+\usepackage{tgtermes} % TeX Gyre Termes for the text, as on the cover template
 \usepackage{graphicx}
+\usepackage{xcolor}
 \usepackage{booktabs}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
 \usepackage{algorithm}
-\usepackage{algpseudocode}
-\usepackage[hidelinks]{hyperref}
+\usepackage[noend]{algpseudocode}
+\usepackage{etoolbox}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{svg.path}
+\usepackage{hyperref}
 
-\title{\textbf{Diff}: showing what changed in a document,\\ with Myers' $O(ND)$ algorithm}
-\author{Md.\ Shaheer Saleh \and Syed Fawwad Ahmed \and Md.\ Jahanzeb Babar\\[2pt]
-  \small CS-251 Design and Analysis of Algorithms}
-\date{December 2026}
+\definecolor{navy}{HTML}{1F3864}
+\hypersetup{colorlinks=true, urlcolor=navy, linkcolor=black, citecolor=black}
+
+\definecolor{delred}{HTML}{D8343C}
+\definecolor{addgreen}{HTML}{1E8A45}
+\definecolor{ink}{HTML}{18181B}
+
+% Link marks, drawn here so that no icon font is needed. A small arrow follows
+% a link to a web page. The GitHub mark comes before a link to GitHub, and the
+% Diff mark comes before a link to the site. The two marks are centred on the
+% line, at half the height of a capital letter.
+\newcommand{\neicon}{\kern0.26em\tikz[baseline=0pt]{\draw[navy, line width=0.058em,
+  line cap=round, line join=round] (0em,0.2em) -- (0.3em,0.5em)
+  (0.09em,0.5em) -- (0.3em,0.5em) -- (0.3em,0.29em);}}
+\newcommand{\markbox}[1]{\tikz[baseline={([yshift=-0.33em]current bounding box.center)}]{#1}}
+\newcommand{\ghicon}{\markbox{\pgfmathsetmacro{\s}{0.92em/24pt}%
+  \fill[black, scale=\s, yscale=-1] svg {M12 .297c-6.63 0-12 5.373-12 12 0 5.303
+  3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422
+  18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07
+  1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38
+  1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006
+  2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91
+  1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0
+  .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12};}}
+% The Diff mark: the old square in red, the new square in green and the part
+% they share in ink, with thin cuts between the three pieces. It is drawn on
+% the 24-unit grid of the site's logo, of which the mark fills 18 units.
+\newcommand{\diffmark}{\markbox{\pgfmathsetlengthmacro{\u}{0.92em/18}%
+  \begin{scope}[x=\u, y=-\u]
+    \begin{scope}
+      \clip[rounded corners=3.5*\u] (3,3) rectangle (15,15);
+      \fill[delred, even odd rule] [rounded corners=3.5*\u] (3,3) rectangle (15,15)
+        [rounded corners=5*\u] (7.5,7.5) rectangle (22.5,22.5);
+    \end{scope}
+    \begin{scope}
+      \clip[rounded corners=3.5*\u] (9,9) rectangle (21,21);
+      \fill[addgreen, even odd rule] [rounded corners=3.5*\u] (9,9) rectangle (21,21)
+        [rounded corners=5*\u] (1.5,1.5) rectangle (16.5,16.5);
+    \end{scope}
+    \begin{scope}
+      \clip[rounded corners=3.5*\u] (3,3) rectangle (15,15);
+      \fill[ink, rounded corners=3.5*\u] (9,9) rectangle (21,21);
+    \end{scope}
+  \end{scope}}}
+\newcommand{\weblink}[2]{\href{#1}{#2\neicon}}
+\newcommand{\ghlink}[2]{\href{#1}{\ghicon\kern0.3em #2}}
+\newcommand{\sitelink}[2]{\href{#1}{\diffmark\kern0.3em #2}}
+% The signs of a diff: a green plus for added and a red minus for removed.
+\newcommand{\plus}{\textcolor{addgreen}{\texttt{\bfseries +}}}
+\newcommand{\minus}{\textcolor{delred}{\texttt{\bfseries -}}}
+\newcommand{\siteurl}{https://fawwad795.github.io/diff/}
+\newcommand{\repourl}{https://github.com/Fawwad795/diff}
+
+% Headings in the colour of the cover. Run-in headings open a paragraph.
+\titleformat{\section}{\color{navy}\Large\bfseries}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{2.6ex plus 0.6ex minus 0.3ex}{1.3ex plus 0.2ex}
+\titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{0.7ex plus 0.3ex minus 0.2ex}{0.5em}
+
+% With the "end" lines hidden, algorithmicx leaves a small gap where each one
+% was. This closes the gap so the lines of Algorithm 1 are evenly spaced.
+\makeatletter
+\patchcmd{\ALG@doentity}{\item[]\nointerlineskip}%
+  {\item[]\vskip-\prevdepth\nointerlineskip}{}{}
+\makeatother
+
+% A little less white space around figures, tables and the algorithm.
+\setlength{\textfloatsep}{12pt plus 2pt minus 3pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+% The appendix sets each step of an argument as a row: the formula on the
+% left and its reason on the right.
+% The formulas are grey and use Computer Modern, the classic LaTeX maths
+% font, and a thin rule separates the two columns.
+\definecolor{eqgrey}{HTML}{454B58}
+\definecolor{rulegrey}{HTML}{BFC5CF}
+\DeclareMathVersion{cm}
+\SetSymbolFont{operators}{cm}{OT1}{cmr}{m}{n}
+\SetSymbolFont{letters}{cm}{OML}{cmm}{m}{it}
+\SetSymbolFont{symbols}{cm}{OMS}{cmsy}{m}{n}
+\SetSymbolFont{largesymbols}{cm}{OMX}{cmex}{m}{n}
+% \leavevmode starts the paragraph before the colour is set, so that the cell
+% keeps its first line as its baseline.
+\newcommand{\eqstyle}{\fontencoding{OT1}\fontfamily{cmr}\selectfont\mathversion{cm}\leavevmode\color{eqgrey}}
+\newcommand{\partrule}{\par\vspace{13pt}{\color{rulegrey}\hrule height 0.5pt}\vspace{9pt}}
+\newenvironment{steps}{\par\vspace{4pt}\noindent\renewcommand{\arraystretch}{1.3}%
+  \begin{tabular}{@{}>{\raggedright\arraybackslash\eqstyle$\displaystyle}p{0.405\linewidth}<{$}%
+    @{\hspace{0.02\linewidth}{\color{rulegrey}\vrule width 0.5pt}\hspace{0.025\linewidth}}%
+    >{\raggedright\arraybackslash}p{0.548\linewidth}@{}}}
+  {\end{tabular}\par\vspace{3pt}}
+
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{5pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayskip}{5pt plus 2pt minus 2pt}}
+
+\hypersetup{
+  pdftitle={Diff: Showing What Changed in a Document, with Myers' O(ND) Algorithm},
+  pdfauthor={Md. Shaheer Saleh, Syed Fawwad Ahmed, Md. Jahanzeb Babar},
+  pdfsubject={CS-251 Design and Analysis of Algorithms, project report}
+}
 
 \begin{document}
-\maketitle
+
+\input{cover}
 
 \input{sections/01-motivation}
-\input{sections/02-design}
-\input{sections/03-algorithm}
-\input{sections/04-analysis}
+\input{sections/02-contribution}
+\input{sections/03-design}
+\input{sections/04-algorithm}
 \input{sections/05-results}
 \input{sections/06-team}
 
@@ -31,7 +136,9 @@
 \bibitem{myers86}
 E.~W. Myers.
 \newblock An ${O}({ND})$ difference algorithm and its variations.
-\newblock \emph{Algorithmica}, 1(2):251--266, 1986.
+\newblock \emph{Algorithmica}, 1(2):251-266, 1986.
 \end{thebibliography}
+
+\input{sections/appendix-analysis}
 
 \end{document}

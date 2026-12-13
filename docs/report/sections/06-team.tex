@@ -1,14 +1,53 @@
-\section{Team roles}
+\section{Tools and Team Roles}
 \label{sec:team}
 
-\begin{center}
-\begin{tabular}{@{}ll@{}}
+Table~\ref{tab:tools} lists our tools, and Table~\ref{tab:team} lists who
+built each part. We split the work into GitHub issues, each assigned to one
+member, and the
+\ghlink{\repourl/issues?q=is\%3Aissue+is\%3Aclosed}{closed issues} show that
+division task by task.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{minipage}[t]{0.46\linewidth}
+\centering
+\caption{We built the project with these tools.}
+\label{tab:tools}
+\begin{tabular}[t]{@{}l>{\raggedright\arraybackslash}p{0.62\linewidth}@{}}
+\toprule
+Used for & Tools \\
+\midrule
+Language & TypeScript \\
+Interface & React, Vite, Tailwind, HeroUI \\
+Drawing files & pdf.js, docx-preview \\
+\addlinespace[2pt]
+Tests and checks & Vitest, ESLint, Prettier \\
+Benchmarks & Node.js, Python with Matplotlib \\
+\addlinespace[2pt]
+Hosting and CI & GitHub Pages, GitHub Actions \\
+Teamwork & Git and GitHub \\
+Report and slides & \LaTeX{} with TikZ, PowerPoint \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.51\linewidth}
+\centering
+\caption{Each member built these parts.}
+\label{tab:team}
+\begin{tabular}[t]{@{}l>{\raggedright\arraybackslash}p{0.58\linewidth}@{}}
 \toprule
 Member & Built \\
 \midrule
-Syed Fawwad Ahmed & Diff engine (Myers, LCS, tests), text view, Explain tab, slides and demo \\
-Md.\ Shaheer Saleh & App scaffold, upload panel, navigation, Word view, deployment, design \\
-Md.\ Jahanzeb Babar & PDF view, sample files, benchmarks and figures, analysis \\
+Syed Fawwad Ahmed & Setup, diff engine (Myers, LCS, tests), text view,
+  changed words, Explain tab, slides and demo \\
+\addlinespace[2pt]
+Md.\ Shaheer Saleh & App shell, upload panel, navigation, Word view,
+  deployment, design \\
+\addlinespace[2pt]
+Md.\ Jahanzeb Babar & PDF view, sample files, benchmarks and figures,
+  analysis \\
 \bottomrule
 \end{tabular}
-\end{center}
+\end{minipage}
+\end{table}

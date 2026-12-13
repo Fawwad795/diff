@@ -1,0 +1,105 @@
+\section{System Design and Architecture}
+\label{sec:design}
+
+The app is a static React page, live at
+\sitelink{\siteurl}{\nolinkurl{fawwad795.github.io/diff}}, and all work happens
+in the browser. Its source code is at
+\ghlink{\repourl}{\nolinkurl{github.com/Fawwad795/diff}}.
+
+The page has two tabs. In the \textbf{Compare tab}, the reader drops in the old and the
+new version of a file and gets the new document back with its changes shaded.
+The \textbf{Explain tab} replays the search behind that result. Inside the Compare tab,
+each file passes through the three stages of Figure~\ref{fig:pipeline} and
+Table~\ref{tab:stages}.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{../figures/pipeline.pdf}
+  \caption{Inside the Compare tab (the pale blue box), two files pass through
+    an adapter, the engine and a view.}
+  \label{fig:pipeline}
+  \vspace{7pt}
+  \small
+  \captionof{table}{Each stage has one job. The engine sees only keys, so one
+    engine serves every format.}
+  \label{tab:stages}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  Stage & Takes & Returns \\
+  \midrule
+  Adapter & One file (\texttt{.txt}, \texttt{.docx} or \texttt{.pdf}) &
+    An ordered list of \emph{units}, each with a \emph{key} and an \emph{anchor} \\
+  Engine & The old keys and the new keys &
+    \emph{Equal}, \emph{delete} and \emph{insert} operations, found with Myers' algorithm \\
+  View & The operations and the anchors &
+    The new document, with added parts in green and removed parts in red \\
+  \bottomrule
+  \end{tabular}
+\end{figure}
+
+\paragraph{1. Adapters:} A unit's key is its text with extra spaces removed, and
+its anchor says where the unit is drawn. A text unit is a line, and
+a PDF unit is a line found with
+\weblink{https://mozilla.github.io/pdf.js/}{\texttt{pdf.js}} and anchored by
+its page and box. A Word file is drawn as HTML with
+\weblink{https://www.npmjs.com/package/docx-preview}{\texttt{docx-preview}},
+and a unit is a paragraph or a table row, because a changed exam is a
+changed row. A picture's data is part of its key, so a replaced picture
+is a change too.
+
+\paragraph{2. Views:} The Word view draws the new file on screen and the old file
+in a hidden container, and it gives inserted elements a green background. For
+each deleted unit, the view copies the old element, shades it red and inserts
+the copy just before the new element that follows it, so a removed table row
+returns to the same table directly above its replacement. A \plus{} or
+\minus{} sign is placed in a left gutter by measuring each element's
+position on screen.
+
+A PDF page cannot make room for a removed line, so the PDF view works with
+page images (Figure~\ref{fig:app}, left). Each page of the new file is drawn with
+\texttt{pdf.js}, and added lines are shaded with boxes laid over the image.
+For a run of removed lines, the view draws the old page at the same scale and
+cuts out the horizontal band that held them. The new page is split just below
+the line before the run, and the red band fills the gap.
+
+The page grows taller, but nothing on it moves sideways or changes font.
+Inline is the default mode. For two-column pages, where a band would cut
+across both columns, the reader can switch to Side by side, which shows the
+old and new pages next to each other. Every view marks the first element of
+each changed run with a \texttt{data-change} attribute, which the next and
+previous buttons use in all three formats.
+
+\begin{figure}[ht]
+  \centering
+  \setlength{\fboxsep}{0pt}
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \fcolorbox{black!25}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxrule\relax]{../figures/app-compare.png}}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.49\linewidth}
+    \centering
+    \fcolorbox{black!25}{white}{\includegraphics[width=\dimexpr\linewidth-2\fboxrule\relax]{../figures/app-explain.png}}
+  \end{minipage}
+  \caption{The Compare tab (left) shows a revised PDF date sheet with each
+    removed row put back in red above its green replacement. The Explain tab
+    (right) is paused at step 45 of 75 of a search on two short strings.}
+  \label{fig:app}
+\end{figure}
+
+\paragraph{3. Changed Words:} In text files, the view also marks the words that
+changed inside a changed line. It pairs each removed line with the added line
+at the same position in the run, splits both into words and runs the same
+Myers search on the two word lists. The changed words get a darker shade, so
+the reader sees that only a date moved. Lines that share
+no word, or that differ by more than $1{,}000$ word edits, keep the plain line
+shade.
+
+\paragraph{4. Explain Tab:} The Explain tab shows the search itself
+(Figure~\ref{fig:app}, right). A second engine function runs the same loop as
+the diff and records every action: each round, move, comparison and saved
+value, and the walk back along the shortest path. The tab replays these steps
+on the edit grid of Section~\ref{sec:algorithm}, forward or backward, and
+shows the comparisons made so far beside the number of cells that the
+textbook table method would fill. It
+offers two preset pairs of strings and the first 12 lines of the reader's own
+text or Word files.
