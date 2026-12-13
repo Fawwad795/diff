@@ -1,0 +1,71 @@
+\clearpage
+\appendix
+\titleformat{\section}[block]{\color{navy}\Large\bfseries\filcenter}{Appendix \thesection.}{0.4em}{}
+\section{Complexity and Correctness}
+\label{sec:analysis}
+
+As in Section~\ref{sec:algorithm}, $N$ and $M$ count the old and the new
+units, and $D$ is the length of a shortest edit script. Each row below is one
+step, with its formula on the left and its reason on the right.
+
+\paragraph{1. Time:} The search pays for its visits to diagonals and for the
+comparisons inside its snakes.
+\begin{steps}
+  \text{visits} = \sum_{d=0}^{D} (d+1) = \frac{(D+1)(D+2)}{2} &
+    The search stops in round $D$, and round $d$ visits the $d+1$ diagonals
+    $k = -d, -d+2, \dots, d$. \\
+  \text{mismatches} \le \text{visits} &
+    A visit does constant work besides its snake, and a snake ends with at
+    most one failed comparison, a mismatch. \\
+  \text{matches} \le (2D+1)\min(N, M) &
+    Only the diagonals $-D$ to $D$ are used. A visit starts past the point
+    where the last visit to its diagonal ended, so the snakes on one diagonal
+    never overlap, and a diagonal has at most $\min(N, M)$ steps. \\
+  T = O\big(D^2 + D\min(N, M)\big) &
+    The total $T$ is the sum of the three counts above, and the first two are
+    $O(D^2)$. \\
+  T = O\big((N+M)\,D\big) &
+    Since $D \le N + M$ and $\min(N, M) \le N + M$, both terms are at most
+    $(N+M)D$. The LCS table always fills $\Theta(NM)$ cells, so Myers is
+    far ahead when $D$ is small.
+\end{steps}
+
+\partrule
+\paragraph{2. Space:} The saved rounds take more room than the two inputs.
+\begin{steps}
+  |V_d| = 2d + 1 &
+    Round $d$ saves the entries $V[-d\,..\,d]$, one per diagonal. \\
+  S = \sum_{d=0}^{D} (2d+1) = (D+1)^2 = O(D^2) &
+    Every round is kept, because the walk back from the corner reads each
+    one. \\
+  5{,}001^2 \times 4~\text{bytes} \approx 100~\text{MB} &
+    The engine stores 32-bit integers and stops once $d$ passes $5{,}000$, so
+    we did not need Myers' linear-space variant.
+\end{steps}
+
+\partrule
+\paragraph{3. Correctness:} A $d$-path is a path from $(0,0)$ with exactly $d$
+right or down steps, and $s_k(x)$ is the point where the snake that starts at
+$x$ on diagonal $k$ ends.
+\begin{steps}
+  \begin{aligned}[t] &H(d)\colon\; V_d[k] = \max\{x : \text{a $d$-path}\\ &\qquad\text{ends at } (x, x-k)\}\end{aligned} &
+    This is the hypothesis. We prove it for every round by induction on
+    $d$. \\
+  V_0[0] = s_0(0) &
+    Base case: a $0$-path has only diagonal steps, so it stays on diagonal 0,
+    and the snake follows the matching lines as far as they go. \\
+  \begin{aligned}[t] &V_d[k] = s_k\big(\max(V_{d-1}[k-1] + 1,\\ &\qquad V_{d-1}[k+1])\big)\end{aligned} &
+    Inductive step: a $d$-path that ends on diagonal $k$ is a $(d-1)$-path on
+    $k-1$ and a right step, or a $(d-1)$-path on $k+1$ and a down step,
+    followed by a snake. A later start on a diagonal never ends earlier, so by
+    $H(d-1)$ the furthest $(d-1)$-paths give the furthest $d$-path. Lines 4 to
+    7 of Algorithm~\ref{alg:myers} take exactly this maximum. \\
+  D = \min\{d : V_d[N-M] = N\} &
+    By $H$, the first round that reaches $(N, M)$ uses the fewest edits of any
+    path to it, so the returned script is shortest. \\
+  L = \frac{N+M-D}{2} &
+    A path with $L$ diagonal steps moves $N$ right and $M$ down in total, so
+    $N + M = 2L + D$. The least $D$ therefore keeps the most units $L$, a
+    longest common subsequence. Our tests check this against the LCS baseline
+    on random inputs.
+\end{steps}

@@ -1,28 +1,55 @@
-% The three stages of Diff. Compile with: pdflatex pipeline.tex
 \documentclass[tikz,border=4pt]{standalone}
-\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[T1]{fontenc}
+\usepackage[scale=0.92]{tgheros}
+\usetikzlibrary{arrows.meta}
+\definecolor{navy}{HTML}{1F3864}
+\definecolor{paleblue}{HTML}{EAF2FB}
+% Each kind of stage has its own pastel fill.
+\definecolor{adapterfill}{HTML}{FAD9D9}
+\definecolor{enginefill}{HTML}{FCEBC2}
+\definecolor{viewfill}{HTML}{E4DAF7}
 \begin{document}
 \sffamily\small
 \begin{tikzpicture}[
-    node distance=5mm and 7mm,
-    file/.style={draw, rounded corners=2pt, minimum width=17mm, minimum height=7mm, align=center, fill=gray!8},
-    stage/.style={draw, thick, rounded corners=3pt, minimum width=30mm, minimum height=11mm, align=center, fill=blue!6},
-    data/.style={font=\footnotesize\ttfamily, align=center},
-    arr/.style={-{Stealth[length=2mm]}, thick},
+    file/.style={draw=black!55, rounded corners=2pt, minimum width=16mm,
+      minimum height=9mm, align=center, fill=black!4},
+    stage/.style={draw=navy, thick, rounded corners=3pt, minimum width=29mm,
+      minimum height=11mm, align=center, fill=white},
+    result/.style={file, minimum width=19mm, draw=green!45!black, fill=green!10},
+    lab/.style={font=\footnotesize, inner sep=2.5pt},
+    arr/.style={-{Stealth[length=2.2mm]}, thick},
+    side/.style={-{Stealth[length=2.2mm]}, thick, dashed, black!55},
   ]
-  \node[file] (old) {old file};
-  \node[file, below=of old] (new) {new file};
-  \node[stage, right=of old] (ad1) {Adapter\\[-1pt]{\footnotesize .txt / .docx / .pdf}};
-  \node[stage, right=of new] (ad2) {Adapter\\[-1pt]{\footnotesize .txt / .docx / .pdf}};
-  \node[stage, anchor=west] (eng) at ($(ad1.east)!0.5!(ad2.east) + (16mm,0)$) {Engine\\[-1pt]{\footnotesize Myers O(ND)}};
-  \node[stage, right=14mm of eng] (view) {View\\[-1pt]{\footnotesize shade + gutter}};
-  \node[file, right=of view, fill=green!10] (out) {shaded\\document};
+  % The pale blue box is the Compare tab. The files enter it from the left and
+  % the shaded document leaves it on the right.
+  \draw[draw=navy!45, fill=paleblue, rounded corners=5pt]
+    (12.5mm, -23.5mm) rectangle (143mm, 26.5mm);
+  \node[anchor=north west, font=\bfseries\small, text=navy, inner sep=0pt]
+    at (15.5mm, 23.8mm) {Compare tab};
+
+  % Column centres: 0, 33, 76, 122 and 158 mm. Rows at +7.5 and -7.5 mm.
+  \node[file] (old) at (0mm, 7.5mm) {old file};
+  \node[file] (new) at (0mm, -7.5mm) {new file};
+  \node[stage, fill=adapterfill] (ad1) at (33mm, 7.5mm) {Adapter\\[-1pt]{\footnotesize .txt / .docx / .pdf}};
+  \node[stage, fill=adapterfill] (ad2) at (33mm, -7.5mm) {Adapter\\[-1pt]{\footnotesize .txt / .docx / .pdf}};
+  \node[stage, fill=enginefill, minimum height=26mm] (eng) at (76mm, 0mm)
+    {Engine\\[1pt]{\footnotesize Myers' \textit{O}(\textit{ND}) diff}};
+  \node[stage, fill=viewfill, minimum width=30mm] (view) at (122mm, 0mm)
+    {View\\[-1pt]{\footnotesize shading and gutter}};
+  \node[result] (out) at (158mm, 0mm) {shaded\\[-1pt]document};
+
   \draw[arr] (old) -- (ad1);
   \draw[arr] (new) -- (ad2);
-  \draw[arr] (ad1.east) -- node[data, above, sloped] {keys} (eng.north west);
-  \draw[arr] (ad2.east) -- node[data, below, sloped] {keys} (eng.south west);
-  \draw[arr] (eng) -- node[data, above] {ops} (view);
+  \draw[arr] (ad1.east) -- node[lab, above] {old keys} (ad1.east -| eng.west);
+  \draw[arr] (ad2.east) -- node[lab, above] {new keys} (ad2.east -| eng.west);
+  \draw[arr] (eng) -- node[lab, above] {operations} (view);
   \draw[arr] (view) -- (out);
-  \draw[arr, dashed, gray] (ad2.south) |- ++(0,-6mm) -| node[data, pos=0.25, below, text=black] {units with anchors (element, line or page box)} (view.south);
+
+  % The anchors go round the engine, straight to the view.
+  \draw[side] (ad1.north) -- ++(0mm, 4mm) -|
+    node[lab, pos=0.25, above, text=black] {old units with anchors} (view.north);
+  \draw[side] (ad2.south) -- ++(0mm, -4mm) -|
+    node[lab, pos=0.25, below, text=black]
+    {new units with anchors (element, line or page box)} (view.south);
 \end{tikzpicture}
 \end{document}
