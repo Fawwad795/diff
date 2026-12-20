@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  collectChanges,
   countChanges,
   findChanges,
   isTypingTarget,
@@ -70,4 +71,21 @@ describe("findChanges", () => {
       <table><tr data-change="added" id="c"><td>row</td></tr></table>`;
     expect(findChanges(root).map((el) => el.id)).toEqual(["a", "b", "c"]);
   });
+});
+
+it("exports changes in edit order with positions in the corresponding version", () => {
+  expect(
+    collectChanges(
+      [
+        { kind: "delete", a: 0 },
+        { kind: "equal", a: 1, b: 0 },
+        { kind: "insert", b: 1 },
+      ],
+      [{ text: "Old" }, { text: "Keep" }],
+      [{ text: "Keep" }, { text: "New" }],
+    ),
+  ).toEqual([
+    { kind: "delete", position: 1, text: "Old" },
+    { kind: "insert", position: 2, text: "New" },
+  ]);
 });

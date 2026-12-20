@@ -1,6 +1,7 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Button, Kbd } from "@heroui/react";
 
+import { Minimap } from "./Minimap";
 import {
   countChanges,
   DiffResult,
@@ -36,7 +37,14 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
     const root = viewRoot.current;
 
     if (!root) return;
-    const recount = () => setTotal(findChanges(root).length);
+    let first: HTMLElement | undefined;
+    const recount = () => {
+      const elements = findChanges(root);
+
+      if (first !== elements[0]) setCurrent(-1);
+      first = elements[0];
+      setTotal(elements.length);
+    };
 
     recount();
     const observer = new MutationObserver(recount);
@@ -54,15 +62,21 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
   useEffect(() => setCurrent(-1), [result]);
 
   const goTo = useCallback(
-    (index: number) => {
+    (index: number, target?: HTMLElement) => {
       const root = viewRoot.current;
 
-      if (!root || index < 0) return;
-      const el = findChanges(root)[index];
+      if (!root || (index < 0 && !target)) return;
+      const el = target ?? findChanges(root)[index];
 
       if (!el) return;
       setCurrent(index);
-      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.dispatchEvent(new Event("reveal-change", { bubbles: true }));
+      el.scrollIntoView({
+        block: "center",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
       document
         .querySelectorAll(`.${FOCUS_CLASS}`)
         .forEach((old) => old.classList.remove(FOCUS_CLASS));
@@ -112,7 +126,8 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
       className="flex flex-wrap items-center gap-x-4 gap-y-2"
       role="toolbar"
     >
-      <p className="text-sm">
+      {(added > 0 || removed > 0) && <Minimap jump={goTo} root={viewRoot} />}
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
         {/* With nothing added or removed, "+0" and "-0" in green and red only
             look like changes, so the bar says so in plain words. */}
         {added === 0 && removed === 0 ? (
@@ -122,20 +137,21 @@ export function ChangeNav({ result, viewRoot }: ChangeNavProps) {
             <span className="font-semibold text-[var(--diff-added-mark)]">
               +{added} added
             </span>
-            {", "}
             <span className="font-semibold text-[var(--diff-removed-mark)]">
               -{removed} removed
             </span>
           </>
         )}
-        <span className="text-muted">
-          {" "}
-          · diff took {result.elapsedMs.toFixed(1)} ms
+        <span className="border-l border-separator pl-3 text-xs text-muted">
+          Myers {result.elapsedMs.toFixed(1)} ms
         </span>
       </p>
 
       <div className="ml-auto flex items-center gap-2">
-        <span aria-live="polite" className="text-sm text-muted">
+        <span
+          aria-live="polite"
+          className="mr-1 text-sm text-muted tabular-nums"
+        >
           {total === 0
             ? ""
             : current < 0

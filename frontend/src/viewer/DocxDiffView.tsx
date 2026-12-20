@@ -1,8 +1,9 @@
 import type { DiffResult } from "./navigation";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DiffTooLargeError, myersDiff } from "@diff/engine";
+import { DiffTooLargeError } from "@diff/engine";
 
+import { compareUnits } from "./navigation";
 import { applyDocxOps, type Mark } from "./docxInline";
 import { Gutter } from "./Gutter";
 
@@ -68,16 +69,12 @@ export function DocxDiffView({
         if (cancelled) return;
         const oldUnits = extractUnits(oldRoot);
         const newUnits = extractUnits(newRoot);
-        const start = performance.now();
-        const ops = myersDiff(
-          oldUnits.map((u) => u.key),
-          newUnits.map((u) => u.key),
-        );
-        const elapsedMs = performance.now() - start;
+        const result = compareUnits(oldUnits, newUnits);
+        const { ops } = result;
 
         marks.current = applyDocxOps(newRoot, oldUnits, newUnits, ops);
         setStatus({ kind: "ready", edits: marks.current.length });
-        report.current?.({ ops, elapsedMs });
+        report.current?.(result);
       } catch (err) {
         if (cancelled) return;
         // Leave no half-drawn document under the message.

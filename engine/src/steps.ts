@@ -62,6 +62,20 @@ export function myersSteps(a: string[], b: string[]): Step[] {
     );
   }
 
+  return recordSearch(a, b, Infinity)!;
+}
+
+/** Record the complete search or decline the trace before it grows too large.
+ * In that case Compare still supplies the full optimal path and measured stats. */
+export function recordSearch(
+  a: string[],
+  b: string[],
+  budget = 12000,
+): Step[] | null {
+  const n = a.length,
+    m = b.length;
+
+  if (Math.max(n, m) > budget) return null;
   const steps: Step[] = [];
   const limit = n + m;
   // v[k + offset] is the furthest x reached on diagonal k, as in myersDiff.
@@ -74,6 +88,7 @@ export function myersSteps(a: string[], b: string[]): Step[] {
 
     // 0 - d, not -d: in round 0 that would put -0 into the steps.
     for (let k = 0 - d; k <= d; k += 2) {
+      if (steps.length >= budget) return null;
       const below = v[k - 1 + offset];
       const above = v[k + 1 + offset];
       let x: number;
@@ -111,6 +126,7 @@ export function myersSteps(a: string[], b: string[]): Step[] {
       let y = x - k;
 
       while (x < n && y < m) {
+        if (steps.length >= budget) return null;
         const same = a[x] === b[y];
 
         steps.push({ t: "compare", d, k, x, y, same });
@@ -127,6 +143,7 @@ export function myersSteps(a: string[], b: string[]): Step[] {
 
         const ops = traceBack(frontiers, n, m);
 
+        if (steps.length + ops.length > budget) return null;
         for (let i = ops.length - 1; i >= 0; i--) {
           steps.push({ t: "back", op: ops[i] });
         }

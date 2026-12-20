@@ -11,6 +11,7 @@ export interface LineBand {
   kind: "added" | "removed";
   /** True for the first line of a run of changes. */
   first: boolean;
+  text?: string;
 }
 
 /**
@@ -37,6 +38,7 @@ export function changedLines(
         top: unit.anchor.y,
         height: unit.anchor.height,
         kind,
+        text: unit.text,
         first: previous !== want,
       });
     }

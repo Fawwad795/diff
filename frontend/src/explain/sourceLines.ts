@@ -1,11 +1,18 @@
-// Reads the first lines of the two files open in Compare, for the Explain tab.
+// Reads the comparable units of the two files open in Compare, for the Explain tab.
 
 import type { ChosenFiles } from "@/app/UploadPanel";
 
-import { firstLines } from "./replay";
-
 import { extractUnits, loadDocx } from "@/adapters/docx";
+import { loadPdf } from "@/adapters/pdf";
 import { loadText } from "@/adapters/text";
+
+async function pdfUnits(file: File) {
+  const { doc, units } = await loadPdf(file);
+
+  await doc.loadingTask.destroy();
+
+  return units;
+}
 
 export interface SourceLines {
   a: string[];
@@ -21,30 +28,23 @@ async function docxKeys(file: File, className: string): Promise<string[]> {
   return extractUnits(container).map((unit) => unit.key);
 }
 
-/**
- * The first MAX_LINES units of each file, as the keys the diff compares.
- * Returns null for a kind of file with no adapter yet.
- */
-export async function loadLines(
-  files: ChosenFiles,
-): Promise<SourceLines | null> {
+export async function loadLines(files: ChosenFiles): Promise<SourceLines> {
   let keys: [string[], string[]];
 
-  if (files.kind === "text") {
+  if (files.kind !== "docx") {
+    const load = files.kind === "pdf" ? pdfUnits : loadText;
     const [oldUnits, newUnits] = await Promise.all([
-      loadText(files.oldFile),
-      loadText(files.newFile),
+      load(files.oldFile),
+      load(files.newFile),
     ]);
 
     keys = [oldUnits.map((u) => u.key), newUnits.map((u) => u.key)];
-  } else if (files.kind === "docx") {
+  } else {
     keys = await Promise.all([
       docxKeys(files.oldFile, "docx-explain-old"),
       docxKeys(files.newFile, "docx-explain-new"),
     ]);
-  } else {
-    return null;
   }
 
-  return { a: firstLines(keys[0]), b: firstLines(keys[1]) };
+  return { a: keys[0], b: keys[1] };
 }

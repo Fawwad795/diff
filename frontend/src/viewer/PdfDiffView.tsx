@@ -3,8 +3,9 @@ import type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { DiffTooLargeError, MAX_EDITS, myersDiff, type Op } from "@diff/engine";
+import { DiffTooLargeError, MAX_EDITS, type Op } from "@diff/engine";
 
+import { compareUnits } from "./navigation";
 import {
   PdfPage,
   type PageBand,
@@ -37,7 +38,7 @@ type State =
   | { status: "error"; message: string }
   | { status: "done"; old: OpenedPdf; new: OpenedPdf; ops: Op[] };
 
-export type PdfMode = "inline" | "side-by-side";
+export type PdfMode = "inline" | "side-by-side" | "slider";
 
 /** The space between the two columns of side-by-side mode, in CSS pixels. */
 const COLUMN_GAP = 16;
@@ -108,22 +109,23 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
     setState({ status: "loading" });
     (async () => {
       try {
-        const [oldPdf, newPdf] = await Promise.all([
-          open(oldFile),
-          open(newFile),
-        ]);
+        const [oldPdf, newPdf] = await Promise.all(
+          [oldFile, newFile].map(async (file) => {
+            const pdf = await open(file);
 
-        opened.push(oldPdf, newPdf);
-        if (cancelled) return;
-        const start = performance.now();
-        const ops = myersDiff(
-          oldPdf.units.map((u) => u.key),
-          newPdf.units.map((u) => u.key),
+            if (cancelled) await pdf.doc.loadingTask.destroy();
+            else opened.push(pdf);
+
+            return pdf;
+          }),
         );
-        const elapsedMs = performance.now() - start;
+
+        if (cancelled) return;
+        const result = compareUnits(oldPdf.units, newPdf.units);
+        const { ops } = result;
 
         setState({ status: "done", old: oldPdf, new: newPdf, ops });
-        report.current?.({ ops, elapsedMs });
+        report.current?.(result);
       } catch (error) {
         if (cancelled) return;
         setState({ status: "error", message: messageFor(error) });
@@ -165,6 +167,7 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
         >
           <ToggleButton id="inline">Inline</ToggleButton>
           <ToggleButton id="side-by-side">Side by side</ToggleButton>
+          <ToggleButton id="slider">Slider</ToggleButton>
         </ToggleButtonGroup>
       )}
       {done && done.ops.every((op) => op.kind === "equal") && <NoChanges />}
@@ -176,12 +179,13 @@ export function PdfDiffView({ oldFile, newFile, onResult }: PdfDiffViewProps) {
           width={width}
         />
       )}
-      {done && mode === "side-by-side" && halfWidth > 0 && (
+      {done && mode !== "inline" && halfWidth > 0 && (
         <PdfSideBySide
           newPdf={done.new}
           oldPdf={done.old}
           ops={done.ops}
-          width={halfWidth}
+          slider={mode === "slider"}
+          width={mode === "slider" ? width : halfWidth}
         />
       )}
     </div>

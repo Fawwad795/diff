@@ -24,14 +24,14 @@ describe("changedLines", () => {
 
   it("shades every inserted line and marks the first of each run", () => {
     expect(changedLines(ops, newUnits, "added")).toEqual([
-      { page: 1, top: 20, height: 10, kind: "added", first: true },
-      { page: 1, top: 40, height: 10, kind: "added", first: false },
+      { text: "", page: 1, top: 20, height: 10, kind: "added", first: true },
+      { text: "", page: 1, top: 40, height: 10, kind: "added", first: false },
     ]);
   });
 
   it("shades every deleted line of the old file", () => {
     expect(changedLines(ops, oldUnits, "removed")).toEqual([
-      { page: 1, top: 20, height: 10, kind: "removed", first: true },
+      { text: "", page: 1, top: 20, height: 10, kind: "removed", first: true },
     ]);
   });
 

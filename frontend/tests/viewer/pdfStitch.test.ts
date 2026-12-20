@@ -137,9 +137,9 @@ describe("placeBands", () => {
     // The red band is cut at 115 and is 20 high, so Y moves from 120 to 140.
     expect(plan[1]).toEqual({ kind: "old", page: 1, fromY: 115, toY: 135 });
     expect(bands).toEqual([
-      { top: 120, height: 10, kind: "removed", first: true },
-      { top: 140, height: 10, kind: "added", first: true },
-      { top: 180, height: 10, kind: "added", first: true },
+      { text: "X", top: 120, height: 10, kind: "removed", first: true },
+      { text: "Y", top: 140, height: 10, kind: "added", first: true },
+      { text: "Z", top: 180, height: 10, kind: "added", first: true },
     ]);
   });
 
@@ -152,7 +152,7 @@ describe("placeBands", () => {
     const plan = planPage(1, PAGE, insertOnly, [units[0]], units);
 
     expect(placeBands(1, plan, insertOnly, [units[0]], units)).toEqual([
-      { top: 120, height: 10, kind: "added", first: true },
+      { text: "b", top: 120, height: 10, kind: "added", first: true },
     ]);
   });
 });

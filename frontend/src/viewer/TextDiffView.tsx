@@ -1,9 +1,10 @@
-import type { Op } from "@diff/engine";
+import type { DiffResult } from "./navigation";
 
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { DiffTooLargeError, MAX_EDITS, myersDiff } from "@diff/engine";
+import { DiffTooLargeError, MAX_EDITS } from "@diff/engine";
 
+import { compareUnits } from "./navigation";
 import { Gutter } from "./Gutter";
 import { buildRows, collapseRows, splitByMarks, TextRow } from "./textRows";
 
@@ -16,7 +17,7 @@ export interface TextDiffViewProps {
   oldFile: File;
   newFile: File;
   /** Called once the diff is done, so a summary and navigation can show it. */
-  onResult?: (result: { ops: Op[]; elapsedMs: number }) => void;
+  onResult?: (result: DiffResult) => void;
 }
 
 type State =
@@ -55,16 +56,12 @@ export function TextDiffView({
           loadText(oldFile),
           loadText(newFile),
         ]);
-        const start = performance.now();
-        const ops = myersDiff(
-          oldUnits.map((unit) => unit.key),
-          newUnits.map((unit) => unit.key),
-        );
-        const elapsedMs = performance.now() - start;
+        const result = compareUnits(oldUnits, newUnits);
+        const { ops } = result;
 
         if (cancelled) return;
         setState({ status: "done", rows: buildRows(oldUnits, newUnits, ops) });
-        report.current?.({ ops, elapsedMs });
+        report.current?.(result);
       } catch (error) {
         if (cancelled) return;
         setState({
@@ -134,6 +131,8 @@ function Line({ row, digits }: { row: TextRow; digits: number }) {
         row.kind === "removed" && "bg-[var(--diff-removed)]",
       )}
       data-change={row.startsRun ? row.kind : undefined}
+      data-edit={row.kind === "equal" ? undefined : row.kind}
+      data-preview={row.kind === "equal" ? undefined : row.text.slice(0, 240)}
     >
       <Gutter
         digits={digits}

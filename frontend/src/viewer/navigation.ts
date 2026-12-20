@@ -1,11 +1,64 @@
 // Pure helpers behind ChangeNav, kept apart so they can be tested without React.
 
-import type { Op } from "@diff/engine";
+import { myersDiff, type Op } from "@diff/engine";
 
 /** What a view reports once it has diffed its two files. */
 export interface DiffResult {
-  ops: ReadonlyArray<Pick<Op, "kind">>;
+  ops: Op[];
+  a: string[];
+  b: string[];
+  comparisons: number;
   elapsedMs: number;
+  changes: Change[];
+}
+
+type Unit = { key: string; text: string };
+export function compareUnits(original: Unit[], revised: Unit[]): DiffResult {
+  const a = original.map((u) => u.key);
+  const b = revised.map((u) => u.key);
+  const stats = { comparisons: 0 };
+  const start = performance.now();
+  const ops = myersDiff(a, b, undefined, stats);
+  const elapsedMs = performance.now() - start;
+
+  return {
+    a,
+    b,
+    ops,
+    elapsedMs,
+    ...stats,
+    changes: collectChanges(ops, original, revised),
+  };
+}
+
+export interface Change {
+  kind: "insert" | "delete";
+  position: number;
+  text: string;
+}
+export function collectChanges(
+  ops: Op[],
+  oldUnits: { text: string }[],
+  newUnits: { text: string }[],
+) {
+  const changes: Change[] = [];
+
+  for (const op of ops) {
+    if (op.kind === "insert")
+      changes.push({
+        kind: op.kind,
+        position: op.b + 1,
+        text: newUnits[op.b].text,
+      });
+    if (op.kind === "delete")
+      changes.push({
+        kind: op.kind,
+        position: op.a + 1,
+        text: oldUnits[op.a].text,
+      });
+  }
+
+  return changes;
 }
 
 export interface ChangeCounts {
@@ -13,7 +66,9 @@ export interface ChangeCounts {
   removed: number;
 }
 
-export function countChanges(ops: DiffResult["ops"]): ChangeCounts {
+export function countChanges(
+  ops: ReadonlyArray<Pick<Op, "kind">>,
+): ChangeCounts {
   let added = 0;
   let removed = 0;
 

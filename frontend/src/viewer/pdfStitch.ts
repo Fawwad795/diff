@@ -18,6 +18,7 @@ export interface StitchedBand {
   height: number;
   kind: "added" | "removed";
   first: boolean;
+  text?: string;
 }
 
 const bottom = (a: PdfAnchor) => a.y + a.height;
@@ -202,6 +203,7 @@ export function placeBands(
           top: top + a.y - segment.fromY,
           height: a.height,
           kind: "added",
+          text: newUnits[op.b].text,
           first: firstAdded.has(op.b),
         });
       });
@@ -215,6 +217,7 @@ export function placeBands(
           top: top + unit.anchor.y - segment.fromY,
           height: unit.anchor.height,
           kind: "removed",
+          text: unit.text,
           first,
         });
         first = false;

@@ -1,15 +1,9 @@
 import type { Step } from "@diff/engine";
 
-import { myersDiff, myersSteps } from "@diff/engine";
+import { myersDiff, myersSteps, recordSearch } from "@diff/engine";
 import { describe, expect, it } from "vitest";
 
-import {
-  caption,
-  firstLines,
-  MAX_LINES,
-  PRESETS,
-  replay,
-} from "../../src/explain/replay";
+import { caption, PRESETS, replay } from "../../src/explain/replay";
 
 const letters = (word: string) => word.split("");
 
@@ -270,9 +264,9 @@ describe("caption", () => {
   });
 
   it("describes each op of the walk back", () => {
-    expect(caption({ t: "back", op: { kind: "equal", a: 0, b: 2 } }, a, b)).toBe(
-      "Walking back: “A” is in both texts, so it is kept.",
-    );
+    expect(
+      caption({ t: "back", op: { kind: "equal", a: 0, b: 2 } }, a, b),
+    ).toBe("Walking back: “A” is in both texts, so it is kept.");
     expect(caption({ t: "back", op: { kind: "delete", a: 1 } }, a, b)).toBe(
       "Walking back: “B” is deleted from the old text.",
     );
@@ -289,16 +283,28 @@ describe("caption", () => {
       [],
     );
 
-    expect(text).toBe(`Walking back: “${"x".repeat(29)}…” is deleted from the old text.`);
+    expect(text).toBe(
+      `Walking back: “${"x".repeat(29)}…” is deleted from the old text.`,
+    );
   });
 });
 
-describe("firstLines", () => {
-  it("keeps at most 12 lines", () => {
-    const lines = Array.from({ length: 30 }, (_, i) => `line ${i}`);
-
-    expect(MAX_LINES).toBe(12);
-    expect(firstLines(lines)).toEqual(lines.slice(0, 12));
-    expect(firstLines(["a", "b"])).toEqual(["a", "b"]);
+describe("Full document search", () => {
+  it("records comparisons through the last line and agrees with the edit script", () => {
+    const a = Array.from({ length: 300 }, (_, i) => String(i));
+    const b = [...a];
+    b[122] = "middle";
+    b[299] = "end";
+    const stats = { comparisons: 0 };
+    const ops = myersDiff(a, b, undefined, stats);
+    const steps = recordSearch(a, b)!;
+    const final = replay(steps, steps.length);
+    expect(final.ops).toEqual(ops);
+    expect(final.edits).toBe(4);
+    expect(final.comparisons).toBe(stats.comparisons);
+  });
+  it("returns no partial trace when over budget", () => {
+    expect(recordSearch(Array(400).fill("A"), Array(400).fill("B"))).toBeNull();
+    expect(recordSearch(["A"], ["A"], 2)).toBeNull();
   });
 });

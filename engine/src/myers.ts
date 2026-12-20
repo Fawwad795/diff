@@ -28,7 +28,9 @@ export function myersDiff(
   a: string[],
   b: string[],
   maxEdits = MAX_EDITS,
+  stats?: { comparisons: number },
 ): Op[] {
+  let comparisons = 0;
   const n = a.length;
   const m = b.length;
   const limit = Math.min(n + m, maxEdits);
@@ -46,7 +48,9 @@ export function myersDiff(
       let x = down ? v[k + 1 + offset] : v[k - 1 + offset] + 1;
       let y = x - k;
 
-      while (x < n && y < m && a[x] === b[y]) {
+      while (x < n && y < m) {
+        comparisons++;
+        if (a[x] !== b[y]) break;
         x++;
         y++;
       }
@@ -54,6 +58,8 @@ export function myersDiff(
 
       if (x >= n && y >= m) {
         frontiers.push(v.slice(offset - d, offset + d + 1));
+
+        if (stats) stats.comparisons = comparisons;
 
         return traceBack(frontiers, n, m);
       }

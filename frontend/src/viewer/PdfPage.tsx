@@ -26,6 +26,7 @@ export interface PageBand {
   height: number;
   kind: "added" | "removed";
   first: boolean;
+  text?: string;
 }
 
 /** A stretch of the drawn page, in page units from its top. */
@@ -204,6 +205,8 @@ export function PdfPage({
                 : `pdf-band pdf-band-${band.kind}`
             }
             data-change={band.first ? band.kind : undefined}
+            data-edit={band.kind}
+            data-preview={band.text?.slice(0, 240)}
             style={{ top: band.top * scale, height: band.height * scale }}
           />
         ))}

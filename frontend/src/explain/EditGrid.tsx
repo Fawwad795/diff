@@ -1,181 +1,313 @@
-// The edit grid of the Explain tab, drawn in SVG. Old text runs across the
-// top and new text down the side. A diagonal move keeps an item, a move right
-// deletes an old item and a move down inserts a new one.
-
 import type { Point } from "@diff/engine";
 import type { Picture } from "./replay";
 
-const CELL = 40;
-const LEFT = 48; // room for the row labels
-const TOP = 44; // room for the column labels
-const PAD = 12;
+import { useState } from "react";
 
-interface EditGridProps {
-  /** A short label for each old item, shown across the top. */
-  aLabels: string[];
-  /** A short label for each new item, shown down the side. */
-  bLabels: string[];
-  picture: Picture;
+import { ExploreButton } from "./GridExplorer";
+import { axis, project, visibleRoute, PAGE, type Band } from "./grid";
+
+export interface Selection {
+  x?: number;
+  y?: number;
+}
+interface Props {
+  a: string[];
+  b: string[];
+  example: boolean;
+  points: Point[];
+  count: number;
+  picture: Picture | null;
+  selection: Selection | null;
+  active: Selection;
+  pick: (item: Selection | null) => void;
 }
 
-const px = (x: number) => LEFT + x * CELL;
-const py = (y: number) => TOP + y * CELL;
+const CELL = 46;
+const folded = (band: Band) => band.end - band.start > 1;
+const around = (n: number, size: number) =>
+  Math.max(0, Math.min(size - PAGE, n - PAGE / 2));
 
-export function EditGrid({ aLabels, bLabels, picture }: EditGridProps) {
-  const n = aLabels.length;
-  const m = bLabels.length;
-  const width = px(n) + PAD;
-  const height = py(m) + PAD;
-  const onGrid = (p: Point) => p.x >= 0 && p.y >= 0 && p.x <= n && p.y <= m;
-  const walkingBack = picture.edits !== null;
-  const { k, point } = picture;
+export function EditGrid({
+  a,
+  b,
+  example,
+  points,
+  count,
+  picture,
+  selection,
+  active,
+  pick,
+}: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const [manual, setManual] = useState<Point | null>(null);
+  const point = picture ? (picture.point ?? { x: 0, y: 0 }) : points[count];
+  const start =
+    manual && selection
+      ? manual
+      : { x: around(point.x, a.length), y: around(point.y, b.length) };
+  const columns = axis(a.length, expanded ? start.x : null);
+  const rows = axis(b.length, expanded ? start.y : null);
+  const large = a.length > PAGE + 1 || b.length > PAGE + 1;
+  const coords = ({ x, y }: Point) => [
+    project(columns, x) * CELL,
+    project(rows, y) * CELL,
+  ];
+  const [cx, cy] = coords(point);
+  const w = columns.length * CELL,
+    h = rows.length * CELL;
+  const inside = ({ x, y }: Point) =>
+    x >= 0 && y >= 0 && x <= a.length && y <= b.length;
+  const path = (ps: Point[]) => ps.map((p) => coords(p).join(",")).join(" ");
+  const examine = (item: Selection) => {
+    setManual(start);
+    pick(item);
+  };
+  const open = (dim: "x" | "y", n: number) => {
+    setManual({
+      ...start,
+      [dim]: around(n, dim === "x" ? a.length : b.length),
+    });
+    setExpanded(true);
+    pick({ [dim]: n });
+  };
+  const labels = (bands: Band[], dim: "x" | "y") =>
+    bands.map((band, i) => {
+      const x = dim === "x";
+      const items = x ? a : b;
+      const name = x ? "Original" : "Revised";
+      const gap = folded(band);
+      const label = gap
+        ? "Expand " + name + " " + (band.start + 1) + "–" + band.end
+        : name + " " + (band.start + 1);
+      const selected = active[dim];
 
-  // The ends of diagonal k inside the grid, where x - y = k.
-  let diagonal: [Point, Point] | null = null;
+      return (
+        <button
+          key={dim + band.start}
+          aria-label={label}
+          aria-pressed={
+            selected !== undefined &&
+            selected >= band.start &&
+            selected < band.end
+          }
+          className="axis-label"
+          data-gap={gap}
+          style={{ gridColumn: x ? i + 2 : 1, gridRow: x ? 1 : i + 2 }}
+          title={gap ? label : items[band.start]}
+          type="button"
+          onClick={() =>
+            gap
+              ? open(dim, band.start === 0 ? band.end - 1 : band.start)
+              : examine({ [dim]: band.start })
+          }
+        >
+          {gap ? "…" : example ? items[band.start] : band.start + 1}
+        </button>
+      );
+    });
+  const controls = (dim: "x" | "y", length: number) => {
+    if (length <= PAGE + 1) return null;
+    const label = dim === "x" ? "Original" : "Revised";
 
-  if (k !== null) {
-    const start = { x: Math.max(0, k), y: Math.max(0, -k) };
-    const length = Math.min(n - start.x, m - start.y);
+    return (
+      <label className="flex items-center gap-2 text-xs">
+        {label}
+        <input
+          aria-label={"Browse " + label}
+          max={length - PAGE}
+          min={0}
+          type="range"
+          value={start[dim]}
+          onChange={(event) => {
+            const n = Number(event.target.value);
 
-    if (length >= 0) {
-      diagonal = [start, { x: start.x + length, y: start.y + length }];
-    }
+            setManual({ ...start, [dim]: n });
+            pick({ [dim]: n });
+          }}
+        />
+        <span>
+          {start[dim] + 1}–{start[dim] + PAGE} / {length}
+        </span>
+      </label>
+    );
+  };
+  const strokes = [new Set<string>(), new Set<string>(), new Set<string>()];
+  const segment = (from: Point, to: Point, layer: number) => {
+    if (!inside(from) || !inside(to)) return;
+    const xy = (p: Point) => coords(p).map(Math.round).join(",");
+
+    strokes[layer].add("M" + xy(from) + "L" + xy(to));
+  };
+
+  if (picture) {
+    for (const s of picture.segments)
+      segment(
+        s.from,
+        s.to,
+        picture.edits === null && s.d === picture.d ? 1 : 0,
+      );
+    for (const s of picture.backSegments) segment(s.from, s.to, 2);
   }
+  const recent = picture ? null : visibleRoute(points, count, columns, rows);
 
   return (
-    <svg
-      aria-label={`Edit grid: ${n} old items across the top, ${m} new items down the side`}
-      className="h-auto w-full font-mono"
-      role="img"
-      style={{ maxWidth: width }}
-      viewBox={`0 0 ${width} ${height}`}
-    >
-      <text className="fill-muted text-sm" x={LEFT} y={14}>
-        old →
-      </text>
-      <text className="fill-muted text-sm" x={2} y={TOP - 10}>
-        new ↓
-      </text>
-
-      {aLabels.map((label, x) => (
-        <text
-          key={x}
-          className="fill-foreground text-sm font-semibold"
-          textAnchor="middle"
-          x={px(x) + CELL / 2}
-          y={TOP - 10}
-        >
-          {label}
-        </text>
-      ))}
-      {bLabels.map((label, y) => (
-        <text
-          key={y}
-          className="fill-foreground text-sm font-semibold"
-          dominantBaseline="central"
-          textAnchor="middle"
-          x={LEFT - 18}
-          y={py(y) + CELL / 2}
-        >
-          {label}
-        </text>
-      ))}
-
-      {/* Compared cells are shaded and marked; the rest stay blank. */}
-      {[...picture.cells].map(([key, same]) => {
-        const [x, y] = key.split(",").map(Number);
-
-        return (
-          <g key={key}>
-            <rect
-              fill={same ? "var(--explain-same)" : "var(--explain-differ)"}
-              height={CELL}
-              width={CELL}
-              x={px(x)}
-              y={py(y)}
-            />
-            <text
-              className="text-sm"
-              dominantBaseline="central"
-              fill={
-                same ? "var(--explain-same-mark)" : "var(--explain-differ-mark)"
-              }
-              textAnchor="middle"
-              x={px(x) + CELL / 2}
-              y={py(y) + CELL / 2}
+    <div className="panel grid-panel">
+      <div className="flex flex-wrap items-center justify-between gap-1">
+        <h2 className="text-sm font-medium">Edit grid</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          {large && (
+            <button
+              aria-expanded={expanded}
+              className="grid-link"
+              type="button"
+              onClick={() => {
+                setExpanded(!expanded);
+                setManual(null);
+                pick(null);
+              }}
             >
-              {same ? "=" : "≠"}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Grid lines. */}
-      <g className="stroke-border" strokeWidth={1}>
-        {Array.from({ length: n + 1 }, (_, x) => (
-          <line key={`v${x}`} x1={px(x)} x2={px(x)} y1={py(0)} y2={py(m)} />
-        ))}
-        {Array.from({ length: m + 1 }, (_, y) => (
-          <line key={`h${y}`} x1={px(0)} x2={px(n)} y1={py(y)} y2={py(y)} />
-        ))}
-      </g>
-
-      {diagonal && !walkingBack && (
-        <line
-          className="stroke-accent"
-          opacity={0.6}
-          strokeDasharray="4 4"
-          strokeWidth={1.5}
-          x1={px(diagonal[0].x)}
-          x2={px(diagonal[1].x)}
-          y1={py(diagonal[0].y)}
-          y2={py(diagonal[1].y)}
-        />
+              {expanded ? "Collapse middle" : "Expand grid"}
+            </button>
+          )}
+          <ExploreButton
+            a={a}
+            b={b}
+            count={count}
+            example={example}
+            picture={picture}
+            points={points}
+          />
+        </div>
+      </div>
+      {expanded && (
+        <div className="grid gap-2 my-3">
+          {controls("x", a.length)}
+          {controls("y", b.length)}
+        </div>
       )}
+      <div className="grid-viewport">
+        <div className="axis-frame">
+          <span className="axis-strip original-axis">Original</span>
+          <span className="axis-strip revised-axis">Revised</span>
+          <div
+            className="edit-matrix"
+            style={
+              {
+                "--columns": Math.max(1, columns.length),
+                "--rows": Math.max(1, rows.length),
+              } as React.CSSProperties
+            }
+          >
+            {labels(columns, "x")}
+            {labels(rows, "y")}
+            {rows.map((r, j) =>
+              columns.map((c, i) => {
+                const gap = folded(r) || folded(c);
+                const match = gap
+                  ? undefined
+                  : picture?.cells.get(c.start + "," + r.start);
 
-      {/* Earlier rounds in grey first, so the current round is drawn on top. */}
-      {[false, true].map((current) =>
-        picture.segments
-          .filter((s) => onGrid(s.from) && onGrid(s.to))
-          .filter((s) => (!walkingBack && s.d === picture.d) === current)
-          .map((s, i) => (
-            <line
-              key={`${current}-${i}`}
-              className={current ? "stroke-accent" : "stroke-muted"}
-              opacity={current ? 1 : 0.55}
-              strokeLinecap="round"
-              strokeWidth={current ? 3.5 : 2}
-              x1={px(s.from.x)}
-              x2={px(s.to.x)}
-              y1={py(s.from.y)}
-              y2={py(s.to.y)}
-            />
-          )),
-      )}
+                return (
+                  <button
+                    key={i + "," + j}
+                    aria-label={
+                      gap
+                        ? "Expand hidden lines"
+                        : "Compare " + (c.start + 1) + " with " + (r.start + 1)
+                    }
+                    className="matrix-cell"
+                    data-gap={gap}
+                    data-same={match}
+                    data-selected={
+                      selection?.x === c.start || selection?.y === r.start
+                    }
+                    style={{ gridColumn: i + 2, gridRow: j + 2 }}
+                    tabIndex={-1}
+                    type="button"
+                    onClick={() => {
+                      if (gap) {
+                        setExpanded(true);
+                        setManual({
+                          x: around(c.start, a.length),
+                          y: around(r.start, b.length),
+                        });
+                      } else setManual(start);
+                      pick({ x: c.start, y: r.start });
+                    }}
+                  >
+                    {match === undefined ? "" : match ? "=" : "≠"}
+                  </button>
+                );
+              }),
+            )}
+            <svg
+              aria-hidden
+              className="grid-overlay"
+              preserveAspectRatio="none"
+              viewBox={"0 0 " + Math.max(w, CELL) + " " + Math.max(h, CELL)}
+            >
+              {strokes.map((set, i) => (
+                <path
+                  key={i}
+                  d={[...set].join("")}
+                  fill="none"
+                  opacity={i ? 1 : 0.32}
+                  stroke={i ? "var(--accent)" : "var(--muted)"}
+                  strokeWidth={i ? 3 : 1.6}
+                />
+              ))}
+              {recent && (
+                <polyline
+                  fill="none"
+                  points={path(recent)}
+                  stroke="var(--accent)"
+                  strokeWidth="3.5"
+                />
+              )}
+              {recent &&
+                recent.slice(1).map((p, i) => {
+                  const from = recent[i];
+                  const [x1, y1] = coords(from),
+                    [x2, y2] = coords(p);
 
-      {/* The walk back: the shortest path itself. */}
-      {picture.backSegments.map((s, i) => (
-        <line
-          key={i}
-          className="stroke-accent"
-          strokeLinecap="round"
-          strokeWidth={4.5}
-          x1={px(s.from.x)}
-          x2={px(s.to.x)}
-          y1={py(s.from.y)}
-          y2={py(s.to.y)}
-        />
-      ))}
+                  if (from.x !== p.x && from.y !== p.y) return null;
 
-      {point && onGrid(point) && (
-        <circle
-          className="fill-background stroke-accent"
-          cx={px(point.x)}
-          cy={py(point.y)}
-          r={7}
-          strokeWidth={3}
-        />
-      )}
-    </svg>
+                  return (
+                    <line
+                      key={i}
+                      stroke={
+                        from.x === p.x
+                          ? "var(--diff-added-mark)"
+                          : "var(--diff-removed-mark)"
+                      }
+                      strokeWidth={4}
+                      x1={x1}
+                      x2={x2}
+                      y1={y1}
+                      y2={y2}
+                    />
+                  );
+                })}
+              {inside(point) && (
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  fill="var(--surface)"
+                  r={6}
+                  stroke="var(--accent)"
+                  strokeWidth={3}
+                />
+              )}
+            </svg>
+          </div>
+        </div>
+      </div>
+      <p className="text-xs text-muted">
+        Select a label or cell to inspect the text.
+        {large && !expanded
+          ? " Dotted bands fold the middle. Select … to open them."
+          : ""}
+      </p>
+    </div>
   );
 }

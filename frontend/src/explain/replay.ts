@@ -4,9 +4,6 @@
 
 import type { Op, Point, Step } from "@diff/engine";
 
-/** The most lines of each open file the Explain tab steps through. */
-export const MAX_LINES = 12;
-
 export interface Preset {
   id: string;
   a: string[];
@@ -18,11 +15,6 @@ export const PRESETS: Preset[] = [
   { id: "abcdefgh", a: [..."ABCDEFGH"], b: [..."ABDEFXGH"] },
   { id: "abcabba", a: [..."ABCABBA"], b: [..."CBABAC"] },
 ];
-
-/** The first MAX_LINES items of a file. */
-export function firstLines<T>(lines: T[]): T[] {
-  return lines.slice(0, MAX_LINES);
-}
 
 /** One straight piece of a path on the grid, drawn in round `d`. */
 export interface Segment {

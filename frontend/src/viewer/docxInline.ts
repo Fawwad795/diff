@@ -311,6 +311,7 @@ export function applyDocxOps(
   for (const { el, kind } of marks) {
     const block = blockOfMark.get(el)!;
 
+    el.dataset.edit = kind;
     if (block !== lastBlock) el.dataset.change = kind;
     lastBlock = block;
   }
