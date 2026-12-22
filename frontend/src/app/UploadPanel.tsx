@@ -31,7 +31,7 @@ const formats = {
   },
 };
 
-function FileTypeIcon({
+export function FileTypeIcon({
   kind,
   size = 22,
   className,
@@ -71,6 +71,7 @@ export interface ChosenFiles {
 }
 
 interface UploadPanelProps {
+  initialFiles?: ChosenFiles;
   ref: React.Ref<() => ChosenFiles | null>;
   onCompare: (files: ChosenFiles) => void;
 }
@@ -84,9 +85,17 @@ function lineCount(text: string) {
   return count === 1 ? "1 line" : count + " lines";
 }
 
-export function UploadPanel({ onCompare, ref }: UploadPanelProps) {
-  const [oldFile, setOldFile] = useState<File | null>(null);
-  const [newFile, setNewFile] = useState<File | null>(null);
+export function UploadPanel({
+  onCompare,
+  ref,
+  initialFiles,
+}: UploadPanelProps) {
+  const [oldFile, setOldFile] = useState<File | null>(
+    initialFiles?.oldFile ?? null,
+  );
+  const [newFile, setNewFile] = useState<File | null>(
+    initialFiles?.newFile ?? null,
+  );
   const [inputError, setInputError] = useState<string | null>(null);
   const [loadingSample, setLoadingSample] = useState(false);
 

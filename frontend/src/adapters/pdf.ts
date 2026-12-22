@@ -112,9 +112,11 @@ let pdfjs: Promise<typeof import("pdfjs-dist")> | null = null;
  * and points it at its worker.
  */
 export function pdfLib(): Promise<typeof import("pdfjs-dist")> {
-  pdfjs ??= import("pdfjs-dist").then((lib) => {
+  // Keep the renderer and worker on the same compatibility build. Older
+  // Chrome versions lack Map.getOrInsertComputed, used during canvas drawing.
+  pdfjs ??= import("pdfjs-dist/legacy/build/pdf.mjs").then((lib) => {
     lib.GlobalWorkerOptions.workerSrc = new URL(
-      "pdfjs-dist/build/pdf.worker.min.mjs",
+      "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
       import.meta.url,
     ).toString();
 

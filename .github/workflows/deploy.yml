@@ -31,9 +31,12 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      # GitHub Pages has no rewrites, so a reload on a deep link would 404.
-      # Serving the app as the 404 page lets the router take over.
-      - run: cp frontend/dist/index.html frontend/dist/404.html
+      # Give the presentation its own entry point on direct visits and refresh.
+      # Keep the existing router fallback for other deep links.
+      - run: |
+          mkdir -p frontend/dist/present
+          cp frontend/dist/index.html frontend/dist/present/index.html
+          cp frontend/dist/index.html frontend/dist/404.html
 
       - uses: actions/upload-pages-artifact@v5
         with:
